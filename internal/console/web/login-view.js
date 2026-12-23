@@ -11,6 +11,7 @@ export class LoginView {
     const error = Ui.element('p', { class: 'error', role: 'alert' }, message);
     const submit = Ui.element('button', { class: 'primary', type: 'submit' }, 'Entrar');
     const form = Ui.element('form', {
+      class: 'corners',
       onsubmit: async (event) => {
         event.preventDefault();
         submit.disabled = true;
@@ -33,7 +34,7 @@ export class LoginView {
     error,
     submit);
     document.title = 'Entrar · blobyard';
-    root.replaceChildren(Ui.element('main', { class: 'entry plate' }, form));
+    root.replaceChildren(Ui.element('main', { class: 'entry ground marked' }, form));
     accessKey.focus();
   }
 }

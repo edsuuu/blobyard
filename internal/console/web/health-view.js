@@ -34,6 +34,7 @@ export class HealthView {
   disk(health) {
     return Ui.element('section', { class: 'sheet disk', 'aria-label': 'Disco' },
       Gauge.draw(health, { isDetailed: true }),
+      Ui.element('p', { class: 'suave' }, `Cada vaga é 1% do disco: ${Ui.bytes(health.total / 100)}.`),
       this.figures([
         ['Livre no disco', Ui.bytes(health.free)],
         ['Capacidade', Ui.bytes(health.total)],

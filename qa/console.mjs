@@ -143,7 +143,7 @@ async function assertFits(width) {
     return { scroll: document.documentElement.scrollWidth, width: innerWidth, wide: wide.slice(0, 5).map((node) => node.outerHTML.slice(0, 120)) };
   })()`);
   assert.ok(found.scroll <= found.width && found.wide.length === 0, `em ${width}px algo passa da tela: ${JSON.stringify(found)}`);
-  // O fundo de chapa já cobriu a página inteira: o título tem de ser o que se vê no lugar dele.
+  // Um fundo já cobriu a página inteira: o título tem de ser o que se vê no lugar dele.
   const cover = await browser.evaluate(`(() => {
     const title = document.querySelector('h1');
     if (document.querySelector('#dialog').open || !title) {
@@ -152,9 +152,8 @@ async function assertFits(width) {
     title.scrollIntoView({ block: 'center' });
     const box = title.getBoundingClientRect();
     const onTop = document.elementFromPoint(box.left + 4, box.top + box.height / 2);
-    const painted = [...document.querySelectorAll('.plate')].filter((plate) => getComputedStyle(plate).position === 'static');
     scrollTo(0, 0);
-    return title.contains(onTop) && painted.length === 0 ? '' : (painted[0]?.className ?? onTop?.outerHTML.slice(0, 120));
+    return title.contains(onTop) ? '' : (onTop?.outerHTML.slice(0, 120) ?? 'nada');
   })()`);
   assert.equal(cover, '', `em ${width}px o título está coberto`);
 }

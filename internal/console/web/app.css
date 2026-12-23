@@ -1,4 +1,4 @@
-/* Almoxarifado: neutros de chapa galvanizada, cobre só no que age. */
+/* Pátio de contêineres visto de cima: aço nos neutros, cobre só no que age. */
 :root {
   --fundo: #F4F5F6;      --superficie: #FFFFFF;
   --metal: #DCE1E5;      --metal-luz: #E9ECEF;
@@ -6,7 +6,8 @@
   --borda: #D5DAE0;      --borda-forte: #737D88;
   --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
   --ok: #1F7A45;         --perigo: #B3261E;      --aviso: #8A5A00;
-  --nivel: #6B7783;
+  --aco: #596571;        --nervura: #67737F;     --sobre-aco: #FFFFFF;
+  --pintura: #FFFFFF;
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --t-1: 12px; --t0: 14px; --t1: 16px; --t2: 20px; --t3: 28px; --t4: 48px;
@@ -14,7 +15,7 @@
   --raio: 6px; --linha: 36px; --alvo: 32px;
   --foco: 2px solid var(--cobre);
   --mov: 120ms ease-out;
-  --mov-nivel: 600ms cubic-bezier(.2, .8, .2, 1);
+  --mov-patio: 600ms cubic-bezier(.2, .8, .2, 1);
   color-scheme: light dark;
 }
 
@@ -26,12 +27,13 @@
     --borda: #2C333B;    --borda-forte: #76818D;
     --cobre: #F08A4B;    --sobre-cobre: #111417;
     --ok: #5CC98A;       --perigo: #F2857D;      --aviso: #E5B454;
-    --nivel: #8B96A1;
+    --aco: #8B96A1;      --nervura: #7A8590;     --sobre-aco: #111417;
+    --pintura: #46505A;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --mov: 0ms; --mov-nivel: 0ms; }
+  :root { --mov: 0ms; --mov-patio: 0ms; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
@@ -80,9 +82,14 @@ input[type="file"] { padding: var(--e1); }
 .field small { font-weight: 400; color: var(--texto-suave); }
 .check { display: inline-flex; align-items: center; gap: var(--e2); min-height: var(--alvo); cursor: pointer; overflow-wrap: anywhere; }
 
-/* Chapa: os cristais do zinco, sempre entre --metal e --metal-luz */
-.plate { position: relative; isolation: isolate; background: var(--metal); }
-.plate::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--metal-luz); mask: url(spangle.svg); }
+/* Chão do pátio: concreto com as vagas pintadas */
+.ground { background: var(--metal); }
+.ground.marked {
+  background:
+    linear-gradient(transparent 56px, var(--metal) 0) 0 0 / 100% 80px,
+    linear-gradient(90deg, var(--pintura) 3px, transparent 0) 0 0 / 96px 100%,
+    var(--metal);
+}
 
 /* Estrutura */
 .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
@@ -95,9 +102,9 @@ input[type="file"] { padding: var(--e1); }
 .rail-foot { margin-top: auto; display: grid; gap: var(--e3); }
 .rail-foot .mono { font-size: var(--t-1); overflow-wrap: anywhere; }
 .count { margin-left: auto; padding: 0 6px; border: 1px solid currentColor; border-radius: 10px; font-size: var(--t-1); color: var(--texto); }
-.meter { display: flex; align-items: center; gap: var(--e3); color: var(--texto); text-decoration: none; font-size: var(--t-1); line-height: 1.35; border-radius: var(--raio); }
+.meter { display: grid; gap: var(--e2); color: var(--texto); text-decoration: none; font-size: var(--t-1); line-height: 1.35; border-radius: var(--raio); }
 .meter strong { display: block; font-size: var(--t0); }
-.meter svg { width: 44px; height: 48px; flex: none; }
+.disk-plan { display: block; width: 100%; height: auto; }
 
 main { padding: var(--e5) var(--e6) var(--e6); min-width: 0; }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--e3); margin-bottom: var(--e4); }
@@ -152,9 +159,41 @@ td.row-actions > div { display: flex; justify-content: flex-end; gap: var(--e1);
 .loading span { height: var(--linha); border-radius: 3px; background: var(--metal-luz); animation: pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: .4; } }
 
-/* Saúde: o blobyard enche com o disco */
-.disk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e6); align-items: center; padding: var(--e5); margin-bottom: var(--e5); }
-.disk > svg { width: 200px; height: 220px; }
+/* Pátio: a grade das vagas é a mesma do chão pintado */
+.yard-sheet { margin: 0 0 var(--e4); }
+.yard-sheet figcaption { margin-top: var(--e1); font-size: var(--t-1); }
+.yard {
+  --vaga: 32px; --fila: 20px; --passo: 26px;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--vaga)); grid-auto-rows: var(--fila); row-gap: calc(var(--passo) - var(--fila));
+  padding: var(--e3); overflow: hidden; border-radius: var(--raio);
+  /* A primeira camada apaga a sobra à direita, menor que uma vaga */
+  background:
+    linear-gradient(var(--metal) 0 0) 100% 0 / max(0px, mod(100%, var(--vaga)) - 2px) 100% no-repeat content-box,
+    linear-gradient(transparent var(--fila), var(--metal) 0) 0 0 / 100% var(--passo) content-box,
+    linear-gradient(90deg, var(--pintura) 2px, transparent 0) 0 0 / var(--vaga) 100% content-box,
+    var(--metal);
+}
+.box {
+  position: relative; margin: 2px 1px 2px 3px; border: 1px solid var(--aco); border-radius: 1px; cursor: pointer;
+  background: repeating-linear-gradient(90deg, var(--aco) 0 2px, var(--nervura) 2px 5px);
+}
+.box::after { content: ""; position: absolute; inset: -1px; border-radius: 1px; background: repeating-linear-gradient(90deg, var(--cobre) 0 4px, color-mix(in srgb, var(--cobre), var(--sobre-cobre) 18%) 4px 5px); opacity: 0; transition: opacity var(--mov); }
+.box.pointed::after { opacity: 1; }
+.long-2 { grid-column: span 2; } .long-3 { grid-column: span 3; } .long-4 { grid-column: span 4; } .long-5 { grid-column: span 5; } .long-6 { grid-column: span 6; }
+.box.old { background: repeating-linear-gradient(90deg, var(--aco) 0 1px, var(--superficie) 1px 5px); }
+.box.marker { background: transparent; border-style: dashed; }
+.box.bad { border-color: var(--perigo); background: repeating-linear-gradient(135deg, var(--perigo) 0 4px, var(--superficie) 4px 8px); }
+/* O guindaste baixa o contêiner novo na vaga: de cima, ele encolhe até o tamanho dela */
+.box.arriving { animation: lower var(--mov-patio) backwards; }
+.box.arriving::after { animation: cool 2400ms ease-in; }
+@keyframes lower { from { transform: scale(1.7); opacity: 0; } }
+@keyframes cool { 0%, 60% { opacity: 1; } }
+tbody tr.pointed { background: var(--fundo); }
+
+/* Saúde: o disco em planta, 100 vagas de 1% */
+.disk { padding: var(--e5); margin-bottom: var(--e5); display: grid; gap: var(--e2) var(--e5); }
+.disk > .disk-plan { padding: var(--e3); background: var(--metal); border-radius: var(--raio); }
+.disk .figures { margin-top: var(--e3); }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--e4) var(--e5); margin: 0; }
 .figures div { border-top: 1px solid var(--borda-forte); padding-top: var(--e2); }
 .figures dt { color: var(--texto-suave); font-size: var(--t-1); font-weight: 700; }
@@ -162,21 +201,29 @@ td.row-actions > div { display: flex; justify-content: flex-end; gap: var(--e1);
 .section { margin-bottom: var(--e5); display: grid; gap: var(--e2); }
 .padded { padding: var(--e4) var(--e5); }
 
-.bucket-wall { fill: var(--superficie); stroke: var(--borda-forte); stroke-width: 2; }
-.bucket-level { fill: var(--nivel); transform-box: fill-box; transform-origin: bottom; animation: fill-up var(--mov-nivel) backwards; }
-.bucket-mark { stroke: var(--texto); stroke-width: 1; }
-.bucket-reserve { stroke: var(--aviso); stroke-width: 2; stroke-dasharray: 5 4; }
-.bucket-rim { fill: none; stroke: var(--cobre); stroke-width: 4; stroke-linecap: round; }
-@keyframes fill-up { from { transform: scaleY(0); } }
+.plan-box { fill: var(--aco); }
+.plan-ribs { fill: none; stroke: var(--sobre-aco); stroke-opacity: .28; }
+.plan-free { fill: none; stroke: var(--borda-forte); stroke-width: .8; }
+.plan-reserve { fill: none; stroke: var(--aviso); stroke-width: 1.5; }
+.plan-arrive { animation: fill-up var(--mov-patio) backwards; }
+@keyframes fill-up { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 
 /* Entrada */
 .entry { min-height: 100vh; display: grid; place-items: center; padding: var(--e4); }
-.entry form { width: min(400px, 100%); display: grid; gap: var(--e4); padding: var(--e6) var(--e5) var(--e5); background: var(--superficie); border: 1px solid var(--borda-forte); border-top: 6px solid var(--cobre); border-radius: var(--raio) var(--raio) 18px 18px; }
+.entry form { width: min(400px, 100%); display: grid; gap: var(--e4); padding: var(--e6) var(--e5) var(--e5); border: 1px solid var(--borda-forte); }
+/* Cantoneiras: as quatro peças de aço por onde o guindaste pega o contêiner */
+.corners {
+  background:
+    linear-gradient(var(--aco) 0 0) 0 0 / 14px 14px, linear-gradient(var(--aco) 0 0) 100% 0 / 14px 14px,
+    linear-gradient(var(--aco) 0 0) 0 100% / 14px 14px, linear-gradient(var(--aco) 0 0) 100% 100% / 14px 14px,
+    var(--superficie);
+  background-repeat: no-repeat;
+}
 .entry h1 { display: flex; align-items: center; gap: var(--e3); font-size: var(--t4); letter-spacing: -0.045em; }
 .error { color: var(--perigo); font-weight: 600; }
 
 /* Diálogo */
-dialog { width: min(560px, calc(100vw - var(--e5))); max-height: calc(100vh - var(--e5)); padding: 0; color: var(--texto); background: var(--superficie); border: 1px solid var(--borda-forte); border-top: 4px solid var(--cobre); border-radius: var(--raio); }
+dialog { width: min(560px, calc(100vw - var(--e5))); max-height: calc(100vh - var(--e5)); padding: 0; color: var(--texto); background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: var(--raio); }
 dialog::backdrop { background: rgb(8 10 12 / .6); }
 dialog[open] { animation: rise var(--mov); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
@@ -204,7 +251,7 @@ progress { width: 100%; height: 8px; accent-color: var(--cobre); }
   .rail nav a[aria-current="page"] { border-bottom-color: var(--cobre); }
   .rail-foot { margin: 0 0 0 auto; display: flex; align-items: center; }
   .rail-foot .mono { display: none; }
-  .meter svg { width: 30px; height: 33px; }
+  .meter { grid-template-columns: 72px auto; align-items: center; }
   main { padding: var(--e4); }
 }
 
@@ -224,8 +271,9 @@ progress { width: 100%; height: 8px; accent-color: var(--cobre); }
 }
 
 @media (max-width: 700px) {
-  .disk { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--e4); padding: var(--e4); }
-  .figures { width: 100%; }
+  .disk { padding: var(--e4); }
+  .yard { --vaga: 16px; --fila: 12px; --passo: 15px; padding: var(--e2); }
+  .box { margin: 1px 0 1px 2px; }
   .bar .field { max-width: none; }
   .bar .push { margin-left: 0; }
   .facts { grid-template-columns: minmax(0, 1fr); }

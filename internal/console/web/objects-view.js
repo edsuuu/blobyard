@@ -1,5 +1,6 @@
 import { Api } from './api.js';
 import { Ui } from './ui.js';
+import { Yard } from './yard.js';
 
 const versioningLabels = { Enabled: 'Versionamento ligado', Suspended: 'Versionamento suspenso', '': 'Versionamento desligado' };
 
@@ -23,9 +24,13 @@ export class ObjectsView {
   async render() {
     const page = await this.load();
     this.versioning = page.versioning;
-    const rows = this.rows(page);
+    this.yard = new Yard();
+    const known = this.known;
+    this.known = new Set();
+    const rows = this.rows(page, known);
     return [
       this.head(),
+      page.entries.length ? this.yard.node : null,
       Ui.element('div', { class: 'sheet' },
         rows.length ? this.table(rows) : this.empty(),
         page.next && this.pager(page.next)),
@@ -73,6 +78,7 @@ export class ObjectsView {
   async showVersions(isShowing) {
     history.replaceState(null, '', this.link(this.prefix, isShowing));
     this.isShowingVersions = isShowing;
+    this.known = undefined;
     await this.app.refresh('show-versions');
   }
 
@@ -114,8 +120,16 @@ export class ObjectsView {
     return Ui.element('div', { class: 'more' }, button);
   }
 
-  rows(page) {
-    return [...page.prefixes.map((prefix) => this.folder(prefix)), ...page.entries.map((entry) => this.row(entry))];
+  // known são os objetos da leitura anterior da mesma pasta: o que não estava lá chega ao pátio à vista.
+  rows(page, known) {
+    const rows = page.entries.map((entry) => {
+      const id = `${entry.key}\n${entry.versionId}\n${entry.modified}`;
+      const row = this.row(entry);
+      this.yard.add(entry, row, this.nameOf(entry), known && !known.has(id));
+      this.known.add(id);
+      return row;
+    });
+    return [...page.prefixes.map((prefix) => this.folder(prefix)), ...rows];
   }
 
   folder(prefix) {
