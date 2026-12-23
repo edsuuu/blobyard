@@ -27,13 +27,14 @@ export class Yard {
       isArriving && 'arriving',
     ];
     const box = Ui.element('span', { class: kinds.filter(Boolean).join(' '), title: entry.marker ? `${name} · marcador de exclusão` : `${name} · ${Ui.bytes(entry.size)}` });
-    const point = (isPointed) => () => [box, row].forEach((node) => node.classList.toggle('pointed', isPointed));
-    for (const node of [box, row]) {
-      node.addEventListener('mouseenter', point(true));
-      node.addEventListener('mouseleave', point(false));
+    const pair = [box, row];
+    const point = () => {
+      const isPointed = pair.some((node) => node.matches(':hover, :focus-within'));
+      pair.forEach((node) => node.classList.toggle('pointed', isPointed));
+    };
+    for (const node of pair) {
+      ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach((event) => node.addEventListener(event, point));
     }
-    row.addEventListener('focusin', point(true));
-    row.addEventListener('focusout', point(false));
     box.addEventListener('click', () => row.querySelector('a, button').focus());
     this.floor.append(box);
   }

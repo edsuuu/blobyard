@@ -256,6 +256,31 @@ async function leaveOnlyWhenClosed() {
   await waitFor(`Boolean(document.querySelector('#content h1'))`, 'entrar de novo');
 }
 
+// O contêiner fica aceso enquanto a linha dele tiver o foco ou o ponteiro: perder um não apaga o outro.
+async function boxFollowsFocusAndPointer(name) {
+  const row = `[...document.querySelectorAll('#content tbody tr')].find((node) => node.querySelector('td.name').innerText.trim() === ${JSON.stringify(name)})`;
+  const { x, y } = await browser.evaluate(`(() => {
+    const line = ${row};
+    line.scrollIntoView({ block: 'center' });
+    const { left, top, height } = line.getBoundingClientRect();
+    return { x: left + 4, y: top + height / 2 };
+  })()`);
+  const movePointer = (position) => browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...position });
+  const away = { x: 1, y: 1 };
+  const lit = () => browser.evaluate(`[...document.querySelectorAll('.box.pointed')].map((box) => box.title.split(' · ')[0]).join()`);
+
+  await tabTo(`Link assinado de ${name}`);
+  assert.equal(await lit(), name, 'o foco não acendeu o contêiner');
+  await movePointer({ x, y });
+  await movePointer(away);
+  assert.equal(await lit(), name, 'o ponteiro saiu e apagou o contêiner da linha com foco');
+  await movePointer({ x, y });
+  await browser.evaluate('document.activeElement.blur()');
+  assert.equal(await lit(), name, 'o foco saiu e apagou o contêiner da linha sob o ponteiro');
+  await movePointer(away);
+  assert.equal(await lit(), '', 'o contêiner ficou aceso sem foco nem ponteiro');
+}
+
 async function run() {
   const binary = process.env.BLOBYARD_BIN ?? join(work, 'blobyard');
   if (!process.env.BLOBYARD_BIN) {
@@ -404,6 +429,7 @@ async function run() {
   await activate(/^backups$/);
   await sees('configuracao.tar');
   await screens('objetos');
+  await boxFollowsFocusAndPointer('configuracao.tar');
 
   await goTo('Chaves', 'Chaves de acesso');
   await sees('Nenhuma chave extra');
@@ -461,6 +487,8 @@ async function run() {
   await stopServer(server);
   await goTo('Chaves', 'Não deu para carregar');
   await sees('Não foi possível falar com o blobyard');
+  const gap = await browser.evaluate(`document.querySelector('#content .notice').getBoundingClientRect().top - document.querySelector('#content h1').getBoundingClientRect().bottom`);
+  assert.ok(gap >= 16, `o título do erro está colado no aviso: ${gap}px`);
   await screens('erro');
   await activate('Tentar de novo');
   await sees('Não foi possível falar com o blobyard');

@@ -152,6 +152,7 @@ td.row-actions > div { display: flex; justify-content: flex-end; gap: var(--e1);
 .state { display: grid; justify-items: start; gap: var(--e3); padding: var(--e6) var(--e5); }
 .state pre, .command { margin: 0; max-width: 100%; padding: var(--e3); background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio); font: var(--t-1)/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice { display: flex; gap: var(--e3); padding: var(--e3) var(--e4); margin-bottom: var(--e4); border: 1px solid currentColor; border-left-width: 4px; border-radius: var(--raio); background: var(--superficie); }
+h1 + .notice { margin-top: var(--e4); }
 .notice p { color: var(--texto); }
 .notice.bad { color: var(--perigo); }
 .notice.warn { color: var(--aviso); }
