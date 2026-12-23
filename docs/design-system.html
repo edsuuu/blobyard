@@ -13,14 +13,15 @@
   .swatch i { display: block; height: 48px; }
   .swatch code { display: block; padding: var(--e1) var(--e2); font-size: var(--t-1); overflow-wrap: anywhere; }
   .sample { min-height: 120px; border: 1px solid var(--borda-forte); border-radius: var(--raio); }
-  .gauge { width: 160px; height: 176px; }
+  .sample { padding: var(--e5); }
+  .sample .corners { max-width: 240px; padding: var(--e5); }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Almoxarifado, o design system do console</h1>
-    <p class="suave">Esta página usa o mesmo CSS do console (<code>internal/console/web/app.css</code>): o que muda lá muda aqui. Claro e escuro seguem o sistema. Direção: neutros de chapa galvanizada, cobre só no que age.</p>
+    <h1>Pátio, o design system do console</h1>
+    <p class="suave">Esta página usa o mesmo CSS do console (<code>internal/console/web/app.css</code>): o que muda lá muda aqui. Claro e escuro seguem o sistema. Direção: pátio de contêineres visto de cima, aço nos neutros e cobre só no que age.</p>
   </header>
 
   <section>
@@ -81,34 +82,43 @@
   </section>
 
   <section>
-    <h2>Chapa e blobyard</h2>
-    <div class="plate sample"></div>
-    <p class="suave">A textura são os cristais do zinco (<code>spangle.svg</code>). Aberta direto do disco, sem servidor, o navegador pode recusar a máscara e mostrar só a cor lisa.</p>
-    <div id="demo">
-      <svg class="gauge" viewBox="0 0 100 110" role="img" aria-label="Disco 58% ocupado">
-        <clipPath id="clip"><path d="M12 18H88L78.5 101Q78 106 72 106H28Q22 106 21.5 101Z"/></clipPath>
-        <path class="bucket-wall" fill-opacity="0" d="M12 18C20-5 80-5 88 18"/>
-        <path class="bucket-wall" d="M12 18H88L78.5 101Q78 106 72 106H28Q22 106 21.5 101Z"/>
-        <g clip-path="url(#clip)"><rect class="bucket-level" x="0" y="55" width="100" height="51"/></g>
-        <path class="bucket-rim" d="M10 18H90"/>
-      </svg>
+    <h2>Pátio</h2>
+    <p class="suave">Chão pintado, um contêiner por objeto, de 1 a 6 vagas conforme o tamanho. Só o contêiner apontado e o que acabou de chegar levam cobre.</p>
+    <div id="yard-demo">
+      <div class="yard" aria-hidden="true"><span class="box long-6"></span><span class="box long-4"></span><span class="box long-3 arriving"></span><span class="box long-2"></span><span class="box long-1"></span><span class="box long-1 pointed"></span><span class="box long-2 bad"></span><span class="box long-1 old"></span><span class="box long-1 marker"></span></div>
     </div>
-    <div class="actions"><button id="replay">Repetir</button><span class="suave">O nível sobe em 600 ms; com movimento reduzido, aparece pronto.</span></div>
+    <div class="actions"><button id="replay">Repetir</button><span class="suave">O contêiner novo desce na vaga em 600 ms; com movimento reduzido, aparece pronto.</span></div>
+    <p class="suave">Na ordem: 6, 4, 3 (chegando), 2 e 1 vagas, apontado, com dano, versão antiga e marcador de exclusão. O mapa repete a lista, por isso leva <code>aria-hidden</code>.</p>
+    <pre class="command">&lt;div class="yard" aria-hidden="true">&lt;span class="box long-3 arriving">&lt;/span>&lt;/div></pre>
+  </section>
+
+  <section>
+    <h2>Disco em planta</h2>
+    <div class="sample ground"><svg class="disk-plan" id="plan" viewBox="0 0 400 60" role="img" aria-label="Disco 58% ocupado"></svg></div>
+    <p class="suave">Cem vagas, cada uma 1% do disco. O console desenha com <code>gauge.js</code>.</p>
+  </section>
+
+  <section>
+    <h2>Chão e cantoneiras</h2>
+    <div class="sample ground marked"><div class="corners">Entrada do console</div></div>
+    <pre class="command">&lt;div class="ground marked">&lt;form class="corners"></pre>
   </section>
 </main>
 <script>
   const style = getComputedStyle(document.documentElement);
   const value = (name) => style.getPropertyValue(name).trim();
-  for (const name of ['fundo', 'superficie', 'metal', 'metal-luz', 'texto', 'texto-suave', 'borda', 'borda-forte', 'cobre', 'sobre-cobre', 'ok', 'perigo', 'aviso', 'nivel']) {
+  for (const name of ['fundo', 'superficie', 'metal', 'metal-luz', 'texto', 'texto-suave', 'borda', 'borda-forte', 'cobre', 'sobre-cobre', 'ok', 'perigo', 'aviso', 'aco', 'nervura', 'sobre-aco', 'pintura']) {
     const swatch = document.createElement('div');
     swatch.className = 'swatch';
     swatch.innerHTML = `<i style="background: var(--${name})"></i><code>--${name} ${value(`--${name}`)}</code>`;
     document.getElementById('colors').append(swatch);
   }
-  document.getElementById('scales').textContent = ['t-1', 't0', 't1', 't2', 't3', 't4', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'raio', 'linha', 'alvo', 'foco', 'mov', 'mov-nivel']
+  document.getElementById('scales').textContent = ['t-1', 't0', 't1', 't2', 't3', 't4', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'raio', 'linha', 'alvo', 'foco', 'mov', 'mov-patio']
     .map((name) => `--${name}: ${value(`--${name}`)};`).join('\n');
+  const slots = (start, end) => Array.from({ length: end - start }, (_, index) => `M${(start + index) % 20 * 20 + 1} ${Math.floor((start + index) / 20) * 12 + 1.5}h18v9h-18z`).join('');
+  document.getElementById('plan').innerHTML = `<path class="plan-free" d="${slots(58, 100)}"/><path class="plan-box" d="${slots(0, 58)}"/>`;
   document.getElementById('replay').addEventListener('click', () => {
-    const demo = document.getElementById('demo');
+    const demo = document.getElementById('yard-demo');
     demo.innerHTML = demo.innerHTML;
   });
 </script>

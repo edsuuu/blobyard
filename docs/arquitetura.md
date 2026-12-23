@@ -231,7 +231,7 @@ Custo medido nesta máquina (`docs/prototipo/fsync`): criar, sincronizar, renome
 
 ## Console: direção visual e tokens
 
-**Ideia:** almoxarifado. Ferramenta de trabalho, densa e calma: a lista é o produto. Metal galvanizado nos neutros, cobre como única cor de ação. Nada de ilustração, gradiente ou sombra decorativa.
+**Ideia:** pátio de contêineres visto de cima. Cada objeto é um contêiner na vaga dele, mais comprido quanto maior o objeto; o disco é um pátio de 100 vagas. Aço nos neutros, cobre como única cor de ação. A lista continua sendo o produto: o pátio fica acima dela, repete o que ela diz e não entra na leitura de tela. Nada de sombra decorativa.
 
 **Estrutura:** trilho à esquerda (Buckets, Chaves, Saúde), conteúdo em tabela, trilha de prefixo no topo, barra de ações fixa. Linhas de 36 px. Chaves, tamanhos, datas, ETags e hashes em fonte monoespaçada, alinhados. Estados vazios dizem o próximo passo e mostram o comando do AWS CLI equivalente.
 
@@ -240,30 +240,36 @@ Custo medido nesta máquina (`docs/prototipo/fsync`): criar, sincronizar, renome
 ```css
 :root {
   --fundo: #F4F5F6;      --superficie: #FFFFFF;
+  --metal: #DCE1E5;      --metal-luz: #E9ECEF;
   --texto: #1B1F23;      --texto-suave: #56606B;
-  --borda: #D5DAE0;      --borda-forte: #8A949E;
+  --borda: #D5DAE0;      --borda-forte: #737D88;
   --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
   --ok: #1F7A45;         --perigo: #B3261E;      --aviso: #8A5A00;
+  --aco: #596571;        --nervura: #67737F;     --sobre-aco: #FFFFFF;
+  --pintura: #FFFFFF;
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --t-1: 12px; --t0: 14px; --t1: 16px; --t2: 20px; --t3: 28px;
   --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px;
   --raio: 6px;  --linha: 36px;  --foco: 2px solid var(--cobre);
-  --mov: 120ms ease-out;
+  --mov: 120ms ease-out;  --mov-patio: 600ms cubic-bezier(.2, .8, .2, 1);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fundo: #111417;    --superficie: #1A1F24;
+    --metal: #232A31;    --metal-luz: #2A323A;
     --texto: #E6E9EC;    --texto-suave: #9AA4AE;
-    --borda: #2C333B;    --borda-forte: #6B7682;
+    --borda: #2C333B;    --borda-forte: #76818D;
     --cobre: #F08A4B;    --sobre-cobre: #111417;
     --ok: #5CC98A;       --perigo: #F2857D;      --aviso: #E5B454;
+    --aco: #8B96A1;      --nervura: #7A8590;     --sobre-aco: #111417;
+    --pintura: #46505A;
   }
 }
-@media (prefers-reduced-motion: reduce) { :root { --mov: 0ms; } }
+@media (prefers-reduced-motion: reduce) { :root { --mov: 0ms; --mov-patio: 0ms; } }
 ```
 
-Contraste calculado (WCAG 2.1): texto sobre superfície 16,6 no claro e 13,6 no escuro; texto suave 6,4 e 6,6; cobre sobre superfície 5,5 e 6,7; texto do botão sobre cobre 5,5 e 7,4; perigo 6,5 e 6,7; ok 5,4 e 8,0; aviso 5,9 e 8,7; borda forte de controle 3,1 e 3,6. Todos passam em AA. `--borda` é só divisória decorativa; contorno de campo e de botão usa `--borda-forte`.
+Contraste calculado (WCAG 2.1): texto sobre superfície 16,6 no claro e 13,6 no escuro; texto suave 6,4 e 6,6; cobre sobre superfície 5,5 e 6,7; texto do botão sobre cobre 5,5 e 7,4; perigo 6,5 e 6,7; ok 5,4 e 8,0; aviso 5,9 e 8,7; borda forte de controle, aço e nervura acima de 3. Todos passam em AA; `node qa/contraste.mjs` lê os tokens do CSS e confere cada par. `--borda` é só divisória decorativa; contorno de campo e de botão usa `--borda-forte`.
 
 **Teclado:** ordem de tabulação segue a leitura; `Enter` abre; `Delete` pede confirmação em diálogo com foco preso e `Esc` para sair; foco sempre visível; alvo mínimo de 32 px; regiões com rótulo e avisos em `aria-live`.
 

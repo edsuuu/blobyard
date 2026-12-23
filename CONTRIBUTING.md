@@ -11,7 +11,7 @@ make ci          # go vet, testes com -race, SDKs oficiais e AWS CLI
 make site-check  # página estática
 ```
 
-`make matriz` regenera `docs/compatibilidade.md` (demora). O teste do console no navegador é `node qa/console.mjs` e precisa do Chrome (`CHROME=/caminho` se não for o do macOS).
+`make matriz` regenera `docs/compatibilidade.md` (demora). O teste do console no navegador é `node qa/console.mjs` e precisa do Chrome (`CHROME=/caminho` se não for o do macOS); o da página é `node qa/pagina.mjs`.
 
 ## Regras
 

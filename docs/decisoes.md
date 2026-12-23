@@ -149,7 +149,7 @@ Não foi testado no protótipo: assinatura de pedaços, SDK JS, SDK PHP, AWS CLI
 - Instalar o AWS CLI v2 (`brew install awscli`) se quiser a matriz com ele antes da publicação.
 - Ligar o Docker se quiser a suíte rodando em Linux antes da publicação.
 - Criar o repositório `edsuuu/blobyard`, ativar o GitHub Pages e o relato privado de vulnerabilidade.
-- Confirmar o nome `blobyard` antes de publicar.
+- Renomear o repositório no GitHub para `blobyard` antes de publicar: os links do código já usam o nome novo.
 
 ## 2026-12-23, T4 (listagem, versionamento e semântica de objeto)
 
@@ -196,9 +196,9 @@ Não testado: SDKs JS e PHP em multipart e cópia (matriz da T7), Linux e Comple
 
 ## 2026-12-23, T6 (console web)
 
-1. **A direção visual veio de `docs/arquitetura.md` e do padrão de design do programa.** Não foram buscadas referências externas em HTML. A ideia que só serve a este projeto é o blobyard que enche com o disco (no trilho e na tela de saúde), sobre a chapa com cristais de zinco (`web/spangle.svg`, desenhado aqui).
+1. **A direção visual veio de `docs/arquitetura.md` e do padrão de design do programa.** Não foram buscadas referências externas em HTML. O desenho desta tarefa foi trocado pelo pátio de contêineres: veja a seção "mudança de nome".
 2. **Fonte do sistema dentro do produto**, sem fonte da web, como a arquitetura pede. A fonte de título em WOFF2 fica para o site (T8).
-3. **Dois tokens mudaram.** `--borda-forte` passou de `#8A949E` para `#737D88` no claro e de `#6B7682` para `#76818D` no escuro, para o contorno dos controles ter 3:1 também sobre o fundo e a chapa. Entraram `--metal`, `--metal-luz`, `--nivel`, `--t4`, `--alvo` e `--mov-nivel`. `node qa/contraste.mjs` confere os pares dos dois temas.
+3. **Dois tokens mudaram.** `--borda-forte` passou de `#8A949E` para `#737D88` no claro e de `#6B7682` para `#76818D` no escuro, para o contorno dos controles ter 3:1 também sobre o fundo e o metal. Entraram `--metal`, `--metal-luz`, `--t4` e `--alvo`. `node qa/contraste.mjs` confere os pares dos dois temas.
 4. **Restaurar uma versão regrava o conteúdo como a versão mais nova**, no servidor, com os mesmos cabeçalhos, metadados e algoritmo de checksum. A antiga continua onde está. Com o versionamento suspenso, essa gravação substitui de vez a versão sem id (`null`), mesmo que ela não seja a atual; por isso o console pede confirmação antes, a não ser que a restaurada seja a própria `null`.
 5. **"Mostrar versões" lista todas as versões e marcadores da pasta**, não só de um objeto.
 6. **O envio pelo console é um PUT único, até 5 GiB, com crc64nvme.** Acima disso, AWS CLI ou SDK.
@@ -208,7 +208,7 @@ Não testado: SDKs JS e PHP em multipart e cópia (matriz da T7), Linux e Comple
 10. **`/healthz` responde sem sessão**, com 503 quando a escrita está suspensa.
 11. **O console calcula MD5 e checksum no próprio pacote**, sem mexer no `s3api`, que outra tarefa estava alterando.
 12. **Tabelas viram fichas pela largura da própria folha** (container query), não pela largura da janela: a lista de versões estourava em 768 px.
-13. **Além dos arquivos do plano**, há um módulo JavaScript por classe, `favicon.svg`, `spangle.svg` e `docs/design-system.html`, que usa o CSS real do console.
+13. **Além dos arquivos do plano**, há um módulo JavaScript por classe, `favicon.svg` e `docs/design-system.html`, que usa o CSS real do console.
 14. **A pasta de destino do envio vale ao pé da letra.** O console só acrescenta a `/` final; barras no começo ficam, porque `/fotos/` e `fotos/` são chaves diferentes (critério 10).
 15. **"Sair" só mostra a tela de entrada quando o servidor encerrou a sessão** ou responde 401, porque ela já não existe. Em outro erro (rede fora, token anti-CSRF antigo por causa de outra aba) a tela fica e avisa "Você ainda não saiu".
 16. **O diálogo apaga o próprio conteúdo ao fechar, sem esperar o evento `close`.** O Chrome só dispara esse evento junto com o próximo quadro. Com a aba oculta ele não veio em 2 s, e o segredo da chave recém-criada continuava no DOM.
@@ -275,3 +275,15 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 3. **Na página, a saúde e os buckets aparecem em tamanho real.** Reduzir um print de 1440 px para meia coluna é o que o deixava ilegível, e a saúde tinha o mesmo defeito (46%). Acima de 1000 px entram o print de 768 da saúde e o de 375 dos buckets, em 8 e 4 colunas. Os prints estreitos são gravados com o dobro de pontos.
 4. **`qa/console.mjs` com `CAPTURE=1` só sobrescreve os prints que grava.** Print de tela que deixar de existir sai à mão.
 5. **O `.gitignore` cobre `/dados*/` e `/data/`**: as pastas dos dois READMEs e a cópia do passo de backup.
+
+## 2026-12-23, mudança de nome
+
+1. **O projeto passou a se chamar `blobyard`, sempre em minúsculas**: módulo Go, binário, variáveis `BLOBYARD_*`, cookie, cabeçalho anti-CSRF, documentos e página. Onde o nome anterior era só a tradução de bucket, o texto diz "bucket".
+2. **O formato em disco mudou junto e não há migração.** A primeira linha do `FORMAT` e a assinatura dos segmentos levam o nome novo; uma pasta criada antes é recusada ao iniciar, sem ser alterada. A versão é `0.1.0-dev` e nenhuma foi lançada. Para guardar os dados, copie os objetos com um cliente S3 usando o binário antigo.
+3. **A chave de acesso criada pelo console segue com 20 caracteres**: o prefixo `BLOBYARD` e 12 sorteados. O segredo não mudou, e é ele que protege a chave.
+4. **O desenho novo é o pátio visto de cima.** Cada objeto da pasta aberta é um contêiner, de 1 a 6 vagas: até 1 MiB ocupa uma, e cada vaga a mais vale oito vezes o tamanho. Escala linear deixaria os pequenos invisíveis ao lado de um arquivo de vários GiB.
+5. **O pátio repete a lista e por isso fica fora da leitura de tela e do teclado.** Focar ou apontar uma linha acende o contêiner dela.
+6. **O disco virou 100 vagas de 1%**, no trilho e na saúde. As vagas da reserva aparecem riscadas.
+7. **Tokens:** entraram `--aco`, `--nervura`, `--sobre-aco`, `--pintura` e `--mov-patio`; saíram os do desenho anterior e a textura de zinco.
+8. **Na página, o pátio da primeira dobra é o bucket do print logo abaixo**: mesmos objetos, mesma ordem e mesma escala, com o mesmo contêiner em cobre. Quem mudar os dados de `qa/gravar.mjs` muda também o `.yard` de `site/index.html`.
+9. **`qa/pagina.mjs` entrou** porque os prints da página não tinham roteiro. Confere rolagem lateral, imagens, fonte e movimento reduzido em 375, 768 e 1440 px nos dois temas; com `CAPTURE=1`, grava os prints.
