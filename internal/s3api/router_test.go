@@ -39,6 +39,7 @@ func TestNothingUnknownIsIgnored(t *testing.T) {
 	}{
 		{name: "lifecycle", request: testRequest{method: "PUT", target: "/balde?lifecycle="}, want: errNotImplemented},
 		{name: "tagging on object", request: testRequest{method: "PUT", target: "/balde/k?tagging="}, want: errNotImplemented},
+		{name: "tagging of a missing object", request: testRequest{method: "GET", target: "/balde/z?tagging="}, want: errNoSuchKey},
 		{name: "part number without an upload", request: testRequest{method: "PUT", target: "/balde/k?partNumber=1"}, want: errNotImplemented},
 		{name: "acl write", request: testRequest{method: "PUT", target: "/balde/k?acl="}, want: errNotImplemented},
 		{name: "write of a version", request: testRequest{method: "PUT", target: "/balde/k?versionId=null"}, want: errNotImplemented},

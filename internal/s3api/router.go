@@ -72,6 +72,7 @@ var routes = []route{
 	{method: http.MethodPost, level: bucketLevel, marker: "delete", mode: auth.Write, handle: (*Server).deleteObjects},
 
 	{method: http.MethodGet, level: objectLevel, marker: "acl", mode: auth.Read, handle: (*Server).getACL, parameters: []string{"versionId"}},
+	{method: http.MethodGet, level: objectLevel, marker: "tagging", mode: auth.Read, handle: (*Server).getTagging, parameters: []string{"versionId"}},
 	{method: http.MethodGet, level: objectLevel, marker: "uploadId", mode: auth.Read, handle: (*Server).listParts, parameters: []string{"max-parts", "part-number-marker"}},
 	{method: http.MethodGet, level: objectLevel, mode: auth.Read, handle: (*Server).getObject, parameters: readParameters, headers: readHeaders},
 	{method: http.MethodHead, level: objectLevel, mode: auth.Read, handle: (*Server).headObject, parameters: readParameters, headers: readHeaders},

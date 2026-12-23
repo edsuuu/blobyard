@@ -22,8 +22,8 @@ echo "$BALDE_ROOT_SECRET_KEY"
 ## Known limits
 
 - One node, one disk, no redundancy. Corruption is detected, not repaired.
-- Real power loss was not tested. Linux has only been compiled so far; running it depends on CI, which has not run yet.
-- Clients other than the four above (AWS CLI v2 included) and migration from MinIO are untested.
+- Real power loss was not tested. On Linux the test suite runs in CI (Ubuntu) only; the full matrix and the measurements are from macOS.
+- Clients other than the four above and migration from MinIO are untested.
 - A long GET of a multipart object may be cut if the object is overwritten or deleted meanwhile.
 - Concurrent large uploads can exceed the free-space reserve.
 - After an index I/O error the server refuses writes until restarted.

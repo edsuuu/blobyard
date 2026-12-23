@@ -189,7 +189,7 @@ Conferência dos testes: 14 defeitos postos de propósito em uma cópia do códi
 Limites conhecidos:
 
 - `GET` e `HEAD` com `partNumber`, e GetObjectAttributes, seguem 501.
-- O AWS CLI v2, ao copiar entre buckets um objeto acima de 8 MiB, pode consultar as tags da origem (`GetObjectTagging`), segundo a página de `aws s3 cp`. O balde responde 501 a tags, então a cópia pode falhar sem `--copy-props metadata-directive`. Não testado: o CLI v2 não está instalado. O v1 passa.
+- O AWS CLI v2, ao copiar entre buckets um objeto acima de 8 MiB, consulta as tags da origem (`GetObjectTagging`). O primeiro CI provou que o `mv` falhava com 501. Como o balde recusa gravar tags, nenhum objeto tem: a leitura passou a devolver a lista vazia, e a gravação segue 501.
 - CopyObject e UploadPartCopy só respondem no fim da cópia. A AWS manda espaços em branco para manter a conexão; aqui, uma cópia de vários GiB em disco lento pode passar do tempo limite do cliente. Não medido.
 
 Não testado: SDKs JS e PHP em multipart e cópia (matriz da T7), Linux e Complete com milhares de partes.

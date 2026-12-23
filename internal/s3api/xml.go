@@ -130,6 +130,12 @@ type granteeResult struct {
 	ownerResult
 }
 
+type taggingResult struct {
+	XMLName   xml.Name `xml:"Tagging"`
+	Namespace string   `xml:"xmlns,attr"`
+	TagSet    struct{}
+}
+
 type aclResult struct {
 	XMLName   xml.Name `xml:"AccessControlPolicy"`
 	Namespace string   `xml:"xmlns,attr"`

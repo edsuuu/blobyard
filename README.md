@@ -77,7 +77,7 @@ A tabela completa de operações por cliente, em HTTP e HTTPS e nos dois estilos
 - Envio em partes, versionamento, ListObjects (v1 e v2) e ListObjectVersions.
 - SigV4 por cabeçalho e por URL assinada; checksums `crc32`, `crc32c`, `crc64nvme`, `sha1`, `sha256` e `Content-MD5`.
 - Chaves extras limitadas a buckets, só leitura ou leitura e escrita.
-- Lifecycle, política, tagging, object lock, criptografia no servidor, notificação, website e CORS respondem `501 NotImplemented`. `x-amz-acl` é aceito e ignorado: tudo é privado.
+- Lifecycle, política, tagging, object lock, criptografia no servidor, notificação, website e CORS respondem `501 NotImplemented`. `x-amz-acl` é aceito e ignorado: tudo é privado. Ler as tags de um objeto devolve uma lista vazia; gravar tags responde `501`.
 
 ## Console
 
@@ -142,8 +142,8 @@ Para restaurar, pare o balde, ponha a cópia inteira no lugar e inicie. Guarde o
 - Um nó e um disco, sem redundância: disco perdido é dado perdido, se não houver backup.
 - Detecta corrupção e não conserta.
 - Queda de energia em hardware real não foi testada.
-- Linux não foi executado na máquina de desenvolvimento (só compilação); a execução depende do CI, que ainda não rodou.
-- Clientes fora dos quatro oficiais (SDK Go, AWS CLI, SDK JavaScript, SDK PHP) não foram testados. O AWS CLI v2 também não.
+- O balde foi desenvolvido no macOS. No Linux, a suíte roda só no CI (Ubuntu); a matriz completa e as medições são do macOS.
+- Clientes fora dos quatro oficiais (SDK Go, AWS CLI, SDK JavaScript, SDK PHP) não foram testados. O AWS CLI v2 roda no CI só nos scripts de `compat/cli`, em Linux.
 - Migração a partir do MinIO não foi testada.
 - Um GET longo de objeto enviado em partes pode ser cortado se o objeto for sobrescrito ou apagado durante a leitura.
 - A reserva de espaço é conferida por requisição: vários envios grandes ao mesmo tempo podem passar dela e encher o disco.

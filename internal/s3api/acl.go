@@ -16,7 +16,17 @@ func (s *Server) getACL(w http.ResponseWriter, c *call) error {
 	return nil
 }
 
-// requireExisting confere que o bucket ou o objeto da ACL existe.
+// getTagging devolve sempre a lista vazia: o balde recusa gravar tags, então nenhum objeto tem. O
+// AWS CLI v2 consulta as tags antes de copiar entre buckets em partes.
+func (s *Server) getTagging(w http.ResponseWriter, c *call) error {
+	if err := s.requireExisting(w, c); err != nil {
+		return err
+	}
+	writeXML(w, http.StatusOK, taggingResult{Namespace: xmlNamespace})
+	return nil
+}
+
+// requireExisting confere que o bucket ou o objeto existe.
 func (s *Server) requireExisting(w http.ResponseWriter, c *call) error {
 	if c.key == "" {
 		_, err := s.store.Bucket(c.bucket)

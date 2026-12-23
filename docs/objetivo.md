@@ -64,7 +64,7 @@ Cada um é conferido por comando, com a saída registrada em `docs/validacao.md`
 12. CopyObject (mesmo bucket, outro bucket, versão de origem, metadados copiados ou substituídos) e DeleteObjects com até 1000 chaves.
 13. ListObjectsV2 e ListObjects com prefixo, delimitador, limite, paginação e `encoding-type=url`: 2500 objetos paginados de 1000 em 1000 devolvem cada chave uma única vez, em ordem de bytes.
 14. `x-amz-acl` em PUT é aceito e ignorado, e GetObjectAcl e GetBucketAcl devolvem ACL privada fixa: é o que o adaptador S3 do Flysystem (Laravel) envia por padrão. Tudo é privado.
-15. Operação fora da v1 (lifecycle, política, tagging, object lock, criptografia, notificação, website, CORS) devolve `501 NotImplemented` em XML. Nunca 200 silencioso nem 500.
+15. Operação fora da v1 (lifecycle, política, tagging, object lock, criptografia, notificação, website, CORS) devolve `501 NotImplemented` em XML. Nunca 200 silencioso nem 500. Exceção: ler as tags de um objeto devolve a lista vazia, que é a verdade, porque o AWS CLI v2 consulta antes de copiar.
 
 **Multipart**
 

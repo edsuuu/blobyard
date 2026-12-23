@@ -331,7 +331,7 @@ func TestObjetoApagarVarios(t *testing.T) {
 	wantCode(t, err, "NoSuchBucket")
 }
 
-func TestObjetoACL(t *testing.T) {
+func TestObjetoACLETags(t *testing.T) {
 	ctx := context.Background()
 	server := StartServer(t, ServerOptions{})
 	client := server.Client()
@@ -347,6 +347,14 @@ func TestObjetoACL(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantPrivate(t, answer.Owner, answer.Grants)
+
+		tagging, err := client.GetObjectTagging(ctx, &s3.GetObjectTaggingInput{Bucket: aws.String(bucketName), Key: aws.String(string(acl))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(tagging.TagSet) != 0 {
+			t.Fatalf("tags = %v, quero nenhuma", tagging.TagSet)
+		}
 
 		anonymous, err := server.HTTPClient().Get(server.Endpoint + "/" + bucketName + "/" + string(acl))
 		if err != nil {
