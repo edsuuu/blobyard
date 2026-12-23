@@ -84,7 +84,7 @@ export class ObjectsView {
 
   empty() {
     const target = `s3://${this.bucket}/${this.prefix}`;
-    const command = `aws s3 cp arquivo.txt '${target}' --endpoint-url ${this.app.session.endpoint}`;
+    const command = `aws s3 cp arquivo.txt '${target}' \\\n  --endpoint-url ${this.app.session.endpoint}`;
     return Ui.empty(this.prefix ? 'Nada nesta pasta' : 'Bucket vazio', 'Use "Enviar arquivos", ou pelo terminal:', command);
   }
 

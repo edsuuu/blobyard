@@ -67,7 +67,7 @@ export class KeysView {
       }
     };
     return Ui.element('tr', { onkeydown: (event) => ['Delete', 'Backspace'].includes(event.key) && revoke() },
-      Ui.element('td', { class: 'name' }, Ui.element('span', {}, Ui.icon('key'), key.accessKey)),
+      Ui.element('td', { class: 'name' }, Ui.element('span', { class: 'key' }, Ui.icon('key'), key.accessKey)),
       Ui.element('td', { class: 'mono', 'data-label': 'Buckets' }, key.buckets.join(', ')),
       Ui.element('td', {}, Ui.element('span', { class: 'tag plain' }, key.readOnly ? 'Somente leitura' : 'Leitura e escrita')),
       Ui.element('td', { class: 'when', 'data-label': 'Criada' }, Ui.date(key.created)),

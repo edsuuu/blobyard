@@ -39,7 +39,7 @@ export class BucketsView {
   }
 
   empty() {
-    return Ui.empty('Nenhum bucket ainda', 'Crie o primeiro no campo acima, ou pelo terminal:', `aws s3 mb s3://meu-bucket --endpoint-url ${this.app.session.endpoint}`);
+    return Ui.empty('Nenhum bucket ainda', 'Crie o primeiro no campo acima, ou pelo terminal:', `aws s3 mb s3://meu-bucket \\\n  --endpoint-url ${this.app.session.endpoint}`);
   }
 
   table(buckets) {
