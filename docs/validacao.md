@@ -95,11 +95,31 @@ Carga média de 6,9 antes e 5,3 depois da medida. São referência, não promess
 
 ## Página
 
+Esta seção é da rodada anterior à mudança de nome; a de depois está [abaixo](#depois-da-mudança-de-nome).
+
 Os 6 PNG, 10 WebP e o `demo.mp4` (1440 x 900, 18,2 s) já estavam no repositório, gravados por `qa/gravar.mjs` do console de um blobyard de verdade, com dados fictícios. Foram olhados na página e em quadros do vídeo, e não precisaram ser regravados.
 
 A página foi aberta em 375, 768 e 1440 px nos dois temas: sem rolagem horizontal, todas as imagens carregadas, fonte do título carregada. O vídeo toca.
 
 Os seis achados da rodada anterior foram corrigidos antes desta. Reconferidos agora: campo de envio vazio e exemplo fora dele (K e vídeo), `CAPTURE=1` sem tocar nos `pagina-*`, limites no `README.en.md`, prints legíveis em 1440 px, `git status` limpo depois do README e `InvalidRequest` ao copiar um objeto sobre ele mesmo sem mudança.
+
+## Depois da mudança de nome
+
+Em 2026-12-23, na mesma máquina, com o nome `blobyard` em tudo e o console e a página redesenhados.
+
+| Comando | Resultado |
+|---|---|
+| `make ci` | saída 0 |
+| `make matriz` | saída 0, com os testes em 678 s; `docs/compatibilidade.md` regenerado sem diferença |
+| `CAPTURE=1 node qa/console.mjs` | fluxo só com teclado e largura em 375, 768 e 1440 px nos dois temas: ok |
+| `node qa/contraste.mjs` | 62 pares de contraste ok |
+| `node qa/gravar.mjs` | 16 prints e `demo.mp4` (1440 x 900, 18,0 s) regravados |
+| `CAPTURE=1 node qa/pagina.mjs` | sem rolagem lateral, imagens e fonte carregadas, nada se move com `prefers-reduced-motion`, em 375, 768 e 1440 px nos dois temas |
+| `make site-check MEDIA=1` | 23 recursos, 17 mídias |
+| `GOOS=linux GOARCH=amd64 go build ./cmd/blobyard` | compila; não foi executado no Linux depois da mudança |
+| `blobyard serve` em pasta com o `FORMAT` antigo | saída 1, arquivos intactos |
+
+Os prints do console, os da página e um quadro por segundo do vídeo foram olhados: todos com o nome e o símbolo novos. As outras tabelas deste documento, com as medidas e os roteiros de caixa-preta, são da rodada anterior e não foram refeitas.
 
 ## Observações
 
