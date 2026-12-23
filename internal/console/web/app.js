@@ -19,9 +19,14 @@ class App {
     this.api.onExpired = () => this.signOut('Sessão encerrada. Entre de novo.');
     window.addEventListener('hashchange', () => this.navigate());
     try {
-      this.signIn(await this.api.call('GET', '/api/session'));
+      const session = await this.api.call('GET', '/api/session');
+      if (!session) {
+        this.signOut('');
+        return;
+      }
+      this.signIn(session);
     } catch (error) {
-      this.signOut(error.status === 401 ? '' : error.message);
+      this.signOut(error.message);
     }
   }
 

@@ -144,8 +144,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// currentSession responde 204 sem sessão: um 401 aqui viraria erro no console do navegador em toda primeira visita.
 func (s *Server) currentSession(w http.ResponseWriter, r *http.Request) error {
-	_, found, _ := s.sessions.find(r)
+	_, found, isValid := s.sessions.find(r)
+	if !isValid {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
 	s.writeSession(w, r, found)
 	return nil
 }

@@ -62,7 +62,7 @@ func New(objects *store.Store, keys *auth.Auth, settings Settings) *Server {
 	s.open("GET /healthz", s.healthz)
 	s.open("POST /api/session", s.login)
 
-	s.guarded("GET /api/session", s.currentSession)
+	s.open("GET /api/session", s.currentSession)
 	s.guarded("DELETE /api/session", s.logout)
 	s.guarded("GET /api/buckets", s.listBuckets)
 	s.guarded("POST /api/buckets", s.createBucket)

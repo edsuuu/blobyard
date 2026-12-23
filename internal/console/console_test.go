@@ -118,7 +118,7 @@ func (c *testConsole) login() {
 func TestSessionAndCSRF(t *testing.T) {
 	console := newTestConsole(t)
 	console.want(http.StatusUnauthorized, "GET", "/api/buckets", nil, nil)
-	console.want(http.StatusUnauthorized, "GET", "/api/session", nil, nil)
+	console.want(http.StatusNoContent, "GET", "/api/session", nil, nil)
 
 	credentials := map[string]string{"accessKey": testKey, "secretKey": testSecret}
 	console.want(http.StatusForbidden, "POST", "/api/session", credentials, nil)
