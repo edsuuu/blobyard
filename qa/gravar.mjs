@@ -60,10 +60,21 @@ async function open(hash, expected) {
   await sees(expected);
 }
 
+// point põe o ponteiro na linha do objeto, para o print mostrar o contêiner dela aceso no pátio.
+async function point(name) {
+  const box = await browser.evaluate(`(() => {
+    const row = [...document.querySelectorAll('tbody tr')].find((node) => node.querySelector('td.name').innerText.trim() === ${JSON.stringify(name ?? '')});
+    const { left, top, height } = row?.getBoundingClientRect() ?? { left: 0, top: 0, height: 0 };
+    return { x: left + 4, y: top + height / 2 };
+  })()`);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...box });
+}
+
 // Sem aviso passageiro nem contorno de foco: o print mostra a tela em repouso.
-async function rest() {
+async function rest(pointed) {
   await waitFor(`!document.querySelector('.toast')`, 'o aviso sumir');
   await browser.evaluate(`document.activeElement.blur(); scrollTo(0, 0)`);
+  await point(pointed);
   await sleep(300);
 }
 
@@ -73,14 +84,14 @@ async function shoot(filename, options) {
   writeFileSync(join(media, filename), image, 'base64');
 }
 
-async function prints(name) {
+async function prints(name, pointed) {
   for (const [theme, label] of themes) {
     await paint(theme);
     await resize(1440, 900);
-    await rest();
+    await rest(pointed);
     await shoot(`${name}-${label}.png`);
     await resize(375, 812);
-    await rest();
+    await rest(pointed);
     await shoot(`${name}-375-${label}.webp`);
   }
 }
@@ -111,8 +122,15 @@ async function seed() {
   for (const name of ['artefatos-de-build', 'backups', 'envios-da-loja', 'fotos']) {
     await call('POST', '/api/buckets', JSON.stringify({ name }));
   }
-  await put('backups', 'banco/2026-12-21.sql.gz', randomBytes(2_400_000));
-  await put('backups', 'banco/2026-12-22.sql.gz', randomBytes(2_450_000));
+  // Tamanhos diferentes dão contêineres diferentes. O pátio da primeira dobra (site/index.html) repete esta pasta.
+  await put('backups', 'acervo-2026-11.tar.zst', randomBytes(71_000_000));
+  for (let day = 1; day <= 22; day++) {
+    const date = `2026-12-${String(day).padStart(2, '0')}`;
+    await put('backups', `banco-${date}.sql.gz`, randomBytes(620_000 + day * 41_000 + (day % 5) * 90_000));
+    if (day % 7 === 6) {
+      await put('backups', `acervo-${date}.tar.zst`, randomBytes(9_000_000 + day * 260_000));
+    }
+  }
   await put('backups', 'configuracao.tar', randomBytes(81_920));
   await put('backups', 'relatorio-mensal.pdf', randomBytes(182_000));
   await put('backups', 'sites/loja/uploads.tar.zst', randomBytes(5_300_000));
@@ -242,7 +260,7 @@ async function run() {
   await open('#/', 'envios-da-loja');
   await prints('buckets');
   await open('#/b/backups', 'configuracao.tar');
-  await prints('objetos');
+  await prints('objetos', 'acervo-2026-12-20.tar.zst');
   await open('#/b/fotos?prefix=viagem/2026/&versions=1', 'notas.txt');
   await prints('versoes');
 

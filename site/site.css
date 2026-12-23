@@ -6,6 +6,8 @@
   --borda: #D5DAE0;      --borda-forte: #737D88;
   --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
   --ok: #1F7A45;         --perigo: #B3261E;
+  --aco: #596571;        --nervura: #67737F;     --sobre-aco: #FFFFFF;
+  --pintura: #FFFFFF;
   --titulo: "National Park", system-ui, sans-serif;
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -23,6 +25,8 @@
     --borda: #2C333B;    --borda-forte: #76818D;
     --cobre: #F08A4B;    --sobre-cobre: #111417;
     --ok: #5CC98A;       --perigo: #F2857D;
+    --aco: #8B96A1;      --nervura: #7A8590;     --sobre-aco: #111417;
+    --pintura: #46505A;
   }
 }
 @font-face { font-family: "National Park"; src: url(fontes/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
@@ -32,7 +36,7 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 17px/1.6 var(--fonte); overflow-x: clip; }
 h1, h2, .brand { font-family: var(--titulo); font-weight: 800; line-height: 1.02; }
 h1, h2 { margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(48px, 10vw, 128px); letter-spacing: -0.02em; max-width: 9em; }
+h1 { font-size: clamp(48px, 9.4vw, 120px); letter-spacing: -0.02em; }
 h2 { font-size: clamp(32px, 4.5vw, 56px); }
 p { margin: 0; max-width: 62ch; }
 a { color: var(--cobre); text-underline-offset: 3px; }
@@ -40,6 +44,7 @@ a { color: var(--cobre); text-underline-offset: 3px; }
 img, video { display: block; width: 100%; height: auto; }
 /* Os prints têm sobra embaixo da lista: a página mostra só a parte com conteúdo */
 .shot img, .wide img, .buckets img { aspect-ratio: 1440 / 460; object-fit: cover; object-position: top; }
+.shot img { aspect-ratio: 1440 / 482; }
 figure { margin: 0; }
 figcaption { margin-top: var(--e3); font-size: 15px; color: var(--texto-suave); }
 code, pre { font-family: var(--mono); }
@@ -54,36 +59,60 @@ code, pre { font-family: var(--mono); }
 .top nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto); font-weight: 600; font-size: 15px; text-decoration: none; }
 .top nav a:hover { color: var(--cobre); text-decoration: underline; }
 
-/* Chapa galvanizada: os cristais do zinco, como no console */
-.plate { position: relative; isolation: isolate; background: var(--metal); }
-.plate::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--metal-luz); mask: url(spangle.svg); }
+/* Teto de contêiner: as nervuras do aço */
+.box, .on-disk .block, .wire li { background: repeating-linear-gradient(90deg, var(--teto, var(--aco)) 0 5px, var(--vinco, var(--nervura)) 5px 12px); color: var(--sobre-aco); }
+.copper, .wire li { --teto: var(--cobre); --vinco: color-mix(in srgb, var(--cobre), var(--fundo) 7%); color: var(--sobre-cobre); }
 
-.hero { display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); }
+/* Primeira dobra: o pátio ocupa a direita até a borda da janela, com as vagas pintadas no chão */
+.hero { --vaga: 72px; --fila: 44px; --passo: 56px; position: relative; display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); background: var(--metal); overflow: hidden; }
+.hero h1 { max-width: 60vw; }
+.yard {
+  position: absolute; inset: 24px 0 0 auto; width: 35vw; overflow: hidden;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--vaga)); grid-auto-rows: var(--fila); row-gap: calc(var(--passo) - var(--fila)); align-content: start;
+  background:
+    linear-gradient(transparent var(--fila), var(--metal) 0) 0 0 / 100% var(--passo),
+    linear-gradient(90deg, var(--pintura) 3px, transparent 0) 0 0 / var(--vaga) 100%;
+}
+.box { position: relative; display: flex; align-items: center; min-width: 0; margin: 3px 2px 3px 6px; padding-left: var(--e2); font: 700 12px/1 var(--mono); white-space: nowrap; }
+.long-2 { grid-column: span 2; } .long-3 { grid-column: span 3; } .long-4 { grid-column: span 4; }
+/* O pórtico traz o objeto novo, para em cima da vaga, baixa o contêiner e vai embora */
+.box.copper { z-index: 1; animation: carry 2200ms 400ms cubic-bezier(.5, 0, .15, 1) backwards; }
+.box.copper::before { content: ""; position: absolute; inset: -100vh 30%; border: solid var(--texto); border-width: 0 5px; opacity: 0; animation: leave 2200ms 400ms cubic-bezier(.5, 0, .15, 1) backwards; }
+@keyframes carry { from { transform: translateX(40vw) scale(1.18); } 55%, 62% { transform: scale(1.18); } 78%, to { transform: none; } }
+@keyframes leave { from, 78% { opacity: 1; transform: none; } 99% { opacity: 1; transform: translateX(40vw); } to { opacity: 0; transform: translateX(40vw); } }
+
 .lead { font-size: clamp(18px, 2vw, 22px); max-width: 46ch; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--e3); }
 .button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font-weight: 700; text-decoration: none; }
 .button:hover { border-color: var(--texto); }
 .button.primary { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
 
-/* A imagem do console sai da chapa com o aro de cobre do blobyard */
-.shot { margin: calc(-1 * var(--e8)) var(--margem) 0; }
-.lid { position: relative; border: 1px solid var(--borda-forte); border-top: 8px solid var(--cobre); border-radius: var(--raio); overflow: hidden; background: var(--superficie); }
+/* O print dentro de uma moldura de contêiner, com as quatro cantoneiras de aço */
+.shot { position: relative; margin: calc(-1 * var(--e8)) var(--margem) 0; border: 10px solid var(--aco); background: var(--superficie); }
+.shot::after {
+  content: ""; position: absolute; inset: -14px; pointer-events: none;
+  background:
+    linear-gradient(var(--texto) 0 0) 0 0 / 14px 14px, linear-gradient(var(--texto) 0 0) 100% 0 / 14px 14px,
+    linear-gradient(var(--texto) 0 0) 0 100% / 14px 14px, linear-gradient(var(--texto) 0 0) 100% 100% / 14px 14px;
+  background-repeat: no-repeat;
+}
 
 section:not(.run) { padding: var(--e8) var(--margem) 0; }
 .intro { margin-top: var(--e4); }
 
-/* Segmento: a régua do formato em disco */
+/* Segmento: a régua do formato em disco, com cada bloco lacrado pelo hash */
 .flip { display: flex; align-items: center; gap: var(--e3); width: fit-content; max-width: 100%; min-height: 48px; margin-top: var(--e5); padding: var(--e2) var(--e4); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-weight: 700; cursor: pointer; }
 .flip input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--cobre); }
 .row-label { margin: var(--e5) 0 var(--e2); font-weight: 700; font-size: 15px; }
 .on-disk, .wire { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font: 700 13px/1.3 var(--mono); }
 .on-disk { grid-template-columns: 7em repeat(3, minmax(0, 4fr) minmax(0, 1.4fr)); }
 .wire { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.on-disk li, .wire li { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 72px; border: 1px solid var(--borda-forte); background: var(--superficie); text-align: center; }
+.on-disk li, .wire li { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 72px; border: 1px solid var(--borda-forte); text-align: center; }
 .on-disk .header { background: var(--metal); }
 .on-disk .hash { writing-mode: vertical-rl; background: var(--texto); color: var(--fundo); font-weight: 400; }
 .on-disk .block, .wire li { transition: background var(--mov), color var(--mov), border-color var(--mov), transform var(--mov), opacity var(--mov); }
-.wire li { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
+.on-disk .block { border-color: var(--aco); }
+.wire li { border-color: var(--cobre); }
 .wire .two { transition-delay: 90ms; }
 .wire .three { transition-delay: 180ms; }
 .verdict { margin-top: var(--e4); padding-left: var(--e4); border-left: 4px solid var(--ok); }
@@ -101,16 +130,21 @@ section:not(.run) { padding: var(--e8) var(--margem) 0; }
 .console img { border: 1px solid var(--borda-forte); border-radius: var(--raio); }
 .console .health { grid-column: 1 / span 8; }
 .console .buckets { grid-column: 9 / -1; margin-top: var(--e8); align-self: start; }
-.console .buckets img { aspect-ratio: 375 / 736; }
+.console .buckets img { aspect-ratio: 375 / 738; }
 /* Em um tablet não cabem lado a lado: cada um ocupa a linha, e os buckets voltam ao print largo */
 @media (max-width: 1000px) {
+  /* O pátio vira uma faixa de quatro filas entre o texto e o console */
+  .hero { --vaga: 62px; --fila: 38px; --passo: 48px; }
+  .hero h1 { max-width: none; }
+  .yard { position: static; width: auto; margin: var(--e3) calc(-1 * var(--margem)) 0; height: calc(4 * var(--passo) - 10px); }
+  .yard .box { font-size: 11px; padding-left: 5px; }
   .console .health, .console .buckets { grid-column: 1 / -1; margin-top: var(--e6); }
   .console .buckets img { aspect-ratio: 1440 / 460; }
 }
 
 .film video { margin-top: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); }
 
-.run { margin-top: var(--e8); padding: var(--e7) var(--margem); }
+.run { margin-top: var(--e8); padding: var(--e7) var(--margem); background: var(--metal); }
 .run pre { margin: var(--e5) 0; max-width: 100%; overflow-x: auto; padding: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-size: 14px; line-height: 1.8; }
 .run pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -120,9 +154,9 @@ footer { margin-top: var(--e8); padding: var(--e5) var(--margem) var(--e6); bord
 /* Tela estreita: os prints são os de 375 px, na largura da coluna, cortados em baixo num vão entre linhas. A saúde vai inteira. */
 @media (max-width: 700px) {
   :root { --e7: 40px; --e8: 72px; }
-  .shot img { aspect-ratio: 375 / 750; }
-  .wide img { aspect-ratio: 375 / 744; }
-  .console .buckets img { aspect-ratio: 375 / 736; }
+  .shot img { aspect-ratio: 375 / 691; }
+  .wide img { aspect-ratio: 375 / 702; }
+  .console .buckets img { aspect-ratio: 375 / 738; }
   .on-disk { grid-template-columns: minmax(0, 4fr) minmax(0, 1.4fr); }
   .on-disk li { min-height: 56px; }
   .on-disk .hash { writing-mode: horizontal-tb; }
@@ -131,5 +165,5 @@ footer { margin-top: var(--e8); padding: var(--e5) var(--margem) var(--e6); bord
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

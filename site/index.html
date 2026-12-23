@@ -22,23 +22,28 @@
 </header>
 
 <main id="conteudo">
-  <div class="hero plate">
+  <div class="hero">
     <h1>S3 no seu próprio disco</h1>
     <p class="lead">Um binário em Go para guardar backups, envios de aplicação e artefatos de build em um servidor só. Cada bloco é conferido em toda leitura.</p>
     <p class="actions"><a class="button primary" href="#rodar">Rodar agora</a> <a class="button" href="https://github.com/edsuuu/blobyard">Ver o código</a></p>
+    <!-- O bucket do print abaixo, ampliado: mesmos objetos, mesma ordem, mesma escala do console. -->
+    <div class="yard" aria-hidden="true">
+      <i class="box long-4">acervo-2026-11.tar.zst</i><i class="box long-3">acervo-2026-12-06.tar.zst</i><i class="box long-3">acervo-2026-12-13.tar.zst</i><i class="box long-3 copper">acervo-2026-12-20.tar.zst</i>
+      <i class="box long-1"></i><i class="box long-1"></i><i class="box long-1"></i><i class="box long-2"></i><i class="box long-1"></i><i class="box long-1"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-1"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-2"></i><i class="box long-1"></i><i class="box long-1"></i>
+    </div>
   </div>
-  <figure class="shot lid">
+  <figure class="shot">
     <picture>
       <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/objetos-375-escuro.webp" width="375" height="812">
       <source media="(max-width: 700px)" srcset="media/objetos-375-claro.webp" width="375" height="812">
       <source media="(prefers-color-scheme: dark)" srcset="media/objetos-escuro.png">
-      <img src="media/objetos-claro.png" width="1440" height="900" alt="Console do blobyard no bucket backups: as pastas banco e sites, dois arquivos com tamanho e data, e as ações baixar, gerar link e apagar.">
+      <img src="media/objetos-claro.png" width="1440" height="900" alt="Console do blobyard no bucket backups: um pátio visto de cima com um contêiner por objeto e, abaixo, a lista com nome, tamanho, data e as ações baixar, gerar link e apagar.">
     </picture>
   </figure>
 
   <section id="bloco" class="segment">
     <h2>Byte trocado não passa por bom</h2>
-    <p class="intro">No disco, cada bloco de 1 MiB é seguido do SHA-256 dele. A leitura confere o bloco antes de entregar. Estrague um e veja o que o cliente recebe.</p>
+    <p class="intro">No disco, cada bloco de 1 MiB vem seguido do SHA-256 dele, como um lacre. A leitura confere o lacre antes de entregar. Estrague um e veja o que o cliente recebe.</p>
     <label class="flip"><input type="checkbox"> Trocar um byte do bloco 2 no disco</label>
     <p class="row-label" id="no-disco">Arquivo no disco</p>
     <ol class="on-disk" aria-labelledby="no-disco">
@@ -71,10 +76,10 @@
     </figure>
     <figure class="health">
       <picture>
-        <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/saude-375-escuro.webp" width="375" height="1548">
-        <source media="(max-width: 700px)" srcset="media/saude-375-claro.webp" width="375" height="1548">
+        <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/saude-375-escuro.webp" width="375" height="1428">
+        <source media="(max-width: 700px)" srcset="media/saude-375-claro.webp" width="375" height="1428">
         <source media="(prefers-color-scheme: dark)" srcset="media/saude-768-escuro.webp">
-        <img src="media/saude-768-claro.webp" width="768" height="887" loading="lazy" alt="Tela de saúde: blobyard desenhado com o nível de ocupação do disco, última verificação, um objeto com dano e um envio pendente.">
+        <img src="media/saude-768-claro.webp" width="768" height="961" loading="lazy" alt="Tela de saúde: o disco desenhado como um pátio de 100 vagas, com as ocupadas preenchidas, a última verificação, um objeto com dano e um envio pendente.">
       </picture>
       <figcaption>Saúde: espaço, última verificação, objetos com dano e envios pela metade.</figcaption>
     </figure>
@@ -96,7 +101,7 @@
     </video>
   </section>
 
-  <section id="rodar" class="run plate">
+  <section id="rodar" class="run">
     <h2>Rodar</h2>
     <p class="intro">Precisa do Go 1.27.5 ou mais novo. A pasta de dados tem de ser nova ou vazia.</p>
     <pre tabindex="0" aria-label="Comandos para subir o servidor"><code>git clone https://github.com/edsuuu/blobyard &amp;&amp; cd blobyard
