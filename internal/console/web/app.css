@@ -152,7 +152,7 @@ td.row-actions > div { display: flex; justify-content: flex-end; gap: var(--e1);
 .loading span { height: var(--linha); border-radius: 3px; background: var(--metal-luz); animation: pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: .4; } }
 
-/* Saúde: o balde enche com o disco */
+/* Saúde: o blobyard enche com o disco */
 .disk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e6); align-items: center; padding: var(--e5); margin-bottom: var(--e5); }
 .disk > svg { width: 200px; height: 220px; }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--e4) var(--e5); margin: 0; }

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Roda o script de docs/formato.md como está no documento: é o socorro de quem não tem mais o balde.
+// Roda o script de docs/formato.md como está no documento: é o socorro de quem não tem mais o blobyard.
 func TestFormatoScript(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {

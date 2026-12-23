@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const checkInterval = time.Minute

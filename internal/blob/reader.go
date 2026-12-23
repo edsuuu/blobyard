@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"syscall"
 
-	"github.com/edsuuu/balde/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk"
 )
 
 type Reader struct {

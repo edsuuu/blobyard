@@ -54,10 +54,10 @@ func (r *run) record(operation, status, detail string) {
 	r.matrix.add(r.client, r.protocol, r.style, operation, status, detail)
 }
 
-// TestMatriz é lento e exige os SDKs instalados: roda por make matriz, que aponta em BALDE_MATRIZ o
-// arquivo de resultados. BALDE_CLIENTES limita os clientes, para depurar um só.
+// TestMatriz é lento e exige os SDKs instalados: roda por make matriz, que aponta em BLOBYARD_MATRIZ o
+// arquivo de resultados. BLOBYARD_CLIENTES limita os clientes, para depurar um só.
 func TestMatriz(t *testing.T) {
-	output := os.Getenv("BALDE_MATRIZ")
+	output := os.Getenv("BLOBYARD_MATRIZ")
 	if output == "" {
 		t.Skip("rode make matriz")
 	}
@@ -77,8 +77,8 @@ func TestMatriz(t *testing.T) {
 		{"js", external("node", "js/teste.mjs")},
 		{"php", external("php", "php/teste.php")},
 	}
-	wanted := strings.Fields(os.Getenv("BALDE_CLIENTES"))
-	_, unresolved := net.LookupHost("balde-matriz.localhost")
+	wanted := strings.Fields(os.Getenv("BLOBYARD_CLIENTES"))
+	_, unresolved := net.LookupHost("blobyard-matriz.localhost")
 
 	for _, client := range clients {
 		if len(wanted) > 0 && !slices.Contains(wanted, client.name) {
@@ -120,11 +120,11 @@ func external(program, script string) func(t *testing.T, r *run) {
 			style = "virtual"
 		}
 		command.Env = append(os.Environ(),
-			"BALDE_BIN="+binary,
-			"BALDE_ENDPOINT="+r.endpoint,
-			"BALDE_STYLE="+style,
-			"BALDE_PORT="+strconv.Itoa(r.server.Port),
-			"BALDE_CA="+r.server.CA,
+			"BLOBYARD_BIN="+binary,
+			"BLOBYARD_ENDPOINT="+r.endpoint,
+			"BLOBYARD_STYLE="+style,
+			"BLOBYARD_PORT="+strconv.Itoa(r.server.Port),
+			"BLOBYARD_CA="+r.server.CA,
 			"NODE_EXTRA_CA_CERTS="+r.server.CA,
 			"AWS_ACCESS_KEY_ID="+accessKey,
 			"AWS_SECRET_ACCESS_KEY="+secretKey,

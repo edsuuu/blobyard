@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/disk"
-	"github.com/edsuuu/balde/internal/disk/crashfs"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk/crashfs"
+	"github.com/edsuuu/blobyard/internal/index"
 	"go.etcd.io/bbolt"
 )
 
@@ -28,7 +28,7 @@ func openWithBucket(t *testing.T) (*Store, string) {
 	t.Helper()
 	folder := t.TempDir()
 	opened := openStore(t, folder)
-	if err := opened.CreateBucket("balde"); err != nil {
+	if err := opened.CreateBucket("bucket"); err != nil {
 		t.Fatal(err)
 	}
 	return opened, folder
@@ -38,7 +38,7 @@ func noChecks() (Digest, error) { return Digest{ETag: "etag"}, nil }
 
 func put(t *testing.T, opened *Store, key string, content []byte) Version {
 	t.Helper()
-	version, err := opened.Put("balde", key, Version{}, bytes.NewReader(content), noChecks)
+	version, err := opened.Put("bucket", key, Version{}, bytes.NewReader(content), noChecks)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,12 +46,12 @@ func put(t *testing.T, opened *Store, key string, content []byte) Version {
 }
 
 func remove(opened *Store, key string) error {
-	_, err := opened.Delete("balde", key, "")
+	_, err := opened.Delete("bucket", key, "")
 	return err
 }
 
 func get(opened *Store, key string) ([]byte, error) {
-	_, reader, err := opened.Get("balde", key, "")
+	_, reader, err := opened.Get("bucket", key, "")
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ func TestOverwriteAndDeleteFreeTheSegment(t *testing.T) {
 		t.Errorf("segments after overwrite = %v", files)
 	}
 
-	bucket, err := opened.Bucket("balde")
+	bucket, err := opened.Bucket("bucket")
 	if err != nil || bucket.Objects != 1 || bucket.Bytes != 4 {
 		t.Errorf("bucket = %+v, %v", bucket, err)
 	}
@@ -145,7 +145,7 @@ func TestRefusedPutKeepsTheOldObject(t *testing.T) {
 		}
 		return Digest{}, refusal
 	}
-	if _, err := opened.Put("balde", "k", Version{}, body, verify); !errors.Is(err, refusal) {
+	if _, err := opened.Put("bucket", "k", Version{}, body, verify); !errors.Is(err, refusal) {
 		t.Errorf("err = %v, want %v", err, refusal)
 	}
 	if _, err := opened.Put("missing", "k", Version{}, strings.NewReader("x"), noChecks); !errors.Is(err, ErrNoSuchBucket) {
@@ -165,8 +165,8 @@ func TestRefusedPutKeepsTheOldObject(t *testing.T) {
 
 func TestBucketDeletedDuringUpload(t *testing.T) {
 	opened, folder := openWithBucket(t)
-	verify := func() (Digest, error) { return Digest{}, opened.DeleteBucket("balde") }
-	if _, err := opened.Put("balde", "k", Version{}, strings.NewReader("x"), verify); !errors.Is(err, ErrNoSuchBucket) {
+	verify := func() (Digest, error) { return Digest{}, opened.DeleteBucket("bucket") }
+	if _, err := opened.Put("bucket", "k", Version{}, strings.NewReader("x"), verify); !errors.Is(err, ErrNoSuchBucket) {
 		t.Errorf("err = %v, want ErrNoSuchBucket", err)
 	}
 	if files := filesIn(t, filepath.Join(folder, "seg")); len(files) != 0 {
@@ -180,7 +180,7 @@ func TestConcurrentOverwrites(t *testing.T) {
 	for writer := range 16 {
 		writers.Go(func() {
 			content := bytes.Repeat([]byte{byte(writer)}, 100)
-			if _, err := opened.Put("balde", "k", Version{}, bytes.NewReader(content), noChecks); err != nil {
+			if _, err := opened.Put("bucket", "k", Version{}, bytes.NewReader(content), noChecks); err != nil {
 				t.Error(err)
 			}
 		})
@@ -217,7 +217,7 @@ func TestList(t *testing.T) {
 	for _, key := range []string{"b", "a/1", "a/2", "a"} {
 		put(t, opened, key, []byte(key))
 	}
-	listing, err := opened.List("balde", core.Query{Delimiter: "/", Limit: 1000})
+	listing, err := opened.List("bucket", core.Query{Delimiter: "/", Limit: 1000})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestList(t *testing.T) {
 }
 
 func readSpan(opened *Store, key string, start, length int64) ([]byte, error) {
-	_, reader, err := opened.Get("balde", key, "")
+	_, reader, err := opened.Get("bucket", key, "")
 	if err != nil {
 		return nil, err
 	}
@@ -261,7 +261,7 @@ func TestReadSpanAcrossSegments(t *testing.T) {
 		version.Segments = append(version.Segments, put(t, opened, fmt.Sprint("part", number), content).Segments...)
 	}
 	version.Size = int64(len(whole))
-	if err := opened.index.Batch(func(tx *index.Tx) error { return tx.AddVersion("balde", "k", &version) }); err != nil {
+	if err := opened.index.Batch(func(tx *index.Tx) error { return tx.AddVersion("bucket", "k", &version) }); err != nil {
 		t.Fatal(err)
 	}
 
@@ -280,7 +280,7 @@ func TestReadSpanAcrossSegments(t *testing.T) {
 
 func isMarked(t *testing.T, opened *Store, key string) bool {
 	t.Helper()
-	version, err := opened.Head("balde", key, "")
+	version, err := opened.Head("bucket", key, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +340,7 @@ func TestReadingAReplacedVersionIsNotDamage(t *testing.T) {
 			}
 		},
 		"bucket recreated with the same sequence": func(t *testing.T, opened *Store) {
-			if err := errors.Join(remove(opened, "k"), opened.DeleteBucket("balde"), opened.CreateBucket("balde")); err != nil {
+			if err := errors.Join(remove(opened, "k"), opened.DeleteBucket("bucket"), opened.CreateBucket("bucket")); err != nil {
 				t.Fatal(err)
 			}
 			put(t, opened, "k", []byte("two"))
@@ -350,7 +350,7 @@ func TestReadingAReplacedVersionIsNotDamage(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			opened, _ := openWithBucket(t)
 			put(t, opened, "k", []byte("one"))
-			_, reader, err := opened.Get("balde", "k", "")
+			_, reader, err := opened.Get("bucket", "k", "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -394,7 +394,7 @@ func TestOnlyDamageIsMarked(t *testing.T) {
 func TestReserve(t *testing.T) {
 	files := crashfs.New()
 	opened := openCrashing(t, files, files, t.TempDir())
-	if err := opened.CreateBucket("balde"); err != nil {
+	if err := opened.CreateBucket("bucket"); err != nil {
 		t.Fatal(err)
 	}
 	put(t, opened, "old", []byte("old"))
@@ -402,7 +402,7 @@ func TestReserve(t *testing.T) {
 	const size = 500
 	declare := func(free uint64, body io.Reader) error {
 		files.SetFree(free)
-		_, err := opened.Put("balde", "k", Version{Size: size}, body, noChecks)
+		_, err := opened.Put("bucket", "k", Version{Size: size}, body, noChecks)
 		return err
 	}
 
@@ -449,15 +449,15 @@ func TestCommitErrorKeepsEverySegmentAndSuspendsWrites(t *testing.T) {
 			commit := opened.index.Commit
 			opened.index.Commit = func(wanted func(tx *bbolt.Tx) error) error { return broken(commit, wanted) }
 
-			if _, err := opened.Put("balde", "k", Version{}, strings.NewReader("two"), noChecks); !errors.Is(err, failure) {
+			if _, err := opened.Put("bucket", "k", Version{}, strings.NewReader("two"), noChecks); !errors.Is(err, failure) {
 				t.Errorf("err = %v, want %v", err, failure)
 			}
 			opened.index.Commit = commit
 			body := strings.NewReader("three")
-			if _, err := opened.Put("balde", "k", Version{}, body, noChecks); !errors.Is(err, ErrSuspended) || body.Len() != 5 {
+			if _, err := opened.Put("bucket", "k", Version{}, body, noChecks); !errors.Is(err, ErrSuspended) || body.Len() != 5 {
 				t.Errorf("next put: %v, %d bytes left to read", err, body.Len())
 			}
-			for _, err := range []error{remove(opened, "other"), opened.CreateBucket("novo"), opened.DeleteBucket("balde")} {
+			for _, err := range []error{remove(opened, "other"), opened.CreateBucket("novo"), opened.DeleteBucket("bucket")} {
 				if !errors.Is(err, ErrSuspended) {
 					t.Errorf("err = %v, want ErrSuspended", err)
 				}
@@ -499,7 +499,7 @@ func TestSuspensionReachesAWriteAlreadyInProgress(t *testing.T) {
 		opened.index.Commit = commit
 		return Digest{}, nil
 	}
-	if _, err := opened.Put("balde", "k", Version{}, strings.NewReader("x"), verify); !errors.Is(err, ErrSuspended) {
+	if _, err := opened.Put("bucket", "k", Version{}, strings.NewReader("x"), verify); !errors.Is(err, ErrSuspended) {
 		t.Errorf("err = %v, want ErrSuspended", err)
 	}
 	if files := filesIn(t, filepath.Join(folder, "seg")); len(files) != 0 {

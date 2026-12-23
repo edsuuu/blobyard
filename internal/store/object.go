@@ -8,9 +8,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 const nullVersion = index.NullVersion

@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/sigv4"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/sigv4"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (

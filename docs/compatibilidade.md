@@ -1,4 +1,4 @@
-# Compatibilidade do balde
+# Compatibilidade do blobyard
 
 Gerado por `make matriz` em 2026-12-23. Não edite à mão.
 

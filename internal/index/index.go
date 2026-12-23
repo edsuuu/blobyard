@@ -23,7 +23,7 @@ var (
 	// ErrUncertain é o commit que falhou sem dar para saber se a transação foi gravada.
 	ErrUncertain = errors.New("o índice não confirmou a gravação; escrita suspensa até reiniciar")
 	// ErrSuspended é toda escrita depois de um ErrUncertain.
-	ErrSuspended = errors.New("escrita suspensa por erro no índice; reinicie o balde")
+	ErrSuspended = errors.New("escrita suspensa por erro no índice; reinicie o blobyard")
 
 	ErrCorruptRecord  = errors.New("registro do índice corrompido")
 	ErrNoSuchBucket   = errors.New("bucket não existe")

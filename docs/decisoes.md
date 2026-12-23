@@ -1,10 +1,10 @@
-# balde: decisões
+# blobyard: decisões
 
 Decisões tomadas sem aprovação humana, com o motivo. As de arquitetura estão em `docs/arquitetura.md`, seção "Decisões"; aqui ficam as de produto, de processo e as evidências.
 
 ## 2026-12-22, planejamento
 
-1. **Público da v1 é o servidor único.** Sem redundância, cluster ou IAM. O objetivo do programa fala em "quem hospeda os próprios arquivos"; o que diferencia o balde tem de ser provado por critério, não por lista de recursos.
+1. **Público da v1 é o servidor único.** Sem redundância, cluster ou IAM. O objetivo do programa fala em "quem hospeda os próprios arquivos"; o que diferencia o blobyard tem de ser provado por critério, não por lista de recursos.
 2. **Posicionamento só com o que cada projeto publica.** Estado do MinIO e das alternativas conferido nas páginas dos projetos em 2026-12-22 (`docs/objetivo.md`). Nenhuma alternativa foi executada; nenhuma frase compara desempenho, segurança ou maturidade. Comentários de leitores e blogs de terceiros ficaram de fora.
 3. **Quatro clientes oficiais:** SDK Go v2, AWS CLI, SDK JavaScript v3 e SDK PHP v3. Go e CLI porque são os que rodam em todo teste; JS porque assina e envia de outro jeito; PHP porque é o caminho do Laravel. Java, .NET e Rust ficam para a comunidade.
 4. **AWS CLI v1 nesta máquina, v2 no CI.** O v2 não vem de registro de pacotes e instalar programa no sistema está fora das regras. O v1 (`awscli` 1.46.3 no PyPI) é cliente oficial e roda em venv dentro do projeto. `AWS_BIN` troca o binário.
@@ -62,10 +62,10 @@ A primeira versão do plano foi reprovada com 16 pontos. Cada um foi conferido c
 
 ### Evidência da revisão
 
-Comandos executados em 2026-12-22, macOS ARM64, em `mktemp -d /private/tmp/balde-XXXXXX`:
+Comandos executados em 2026-12-22, macOS ARM64, em `mktemp -d /private/tmp/blobyard-XXXXXX`:
 
 - `go run` de um programa de 20 linhas com `http.NewServeMux` e `httptest`: `/b/a//b`, `/b/a/./b` e `/b/a/../c` devolvem 307; `/b/a%2F..%2Fc` devolve 200.
-- `npm install --save-exact @aws-sdk/client-s3@3.1196.0 @aws-sdk/s3-request-presigner@3.1196.0` e `getSignedUrl` de PutObject: query com `x-amz-checksum-crc32=AAAAAA==` e `x-amz-sdk-checksum-algorithm`. O mesmo script, com um servidor `node:http` em `127.0.0.1:4160`: o SDK envia `a/../k//x/./y` sem normalizar e, com endpoint `http://localhost:4160`, usa `balde-teste.localhost:4160` e conecta.
+- `npm install --save-exact @aws-sdk/client-s3@3.1196.0 @aws-sdk/s3-request-presigner@3.1196.0` e `getSignedUrl` de PutObject: query com `x-amz-checksum-crc32=AAAAAA==` e `x-amz-sdk-checksum-algorithm`. O mesmo script, com um servidor `node:http` em `127.0.0.1:4160`: o SDK envia `a/../k//x/./y` sem normalizar e, com endpoint `http://localhost:4160`, usa `blobyard-teste.localhost:4160` e conecta.
 - Servidor Python em `127.0.0.1:4160` e requisição a `http://b.localhost:4160/` por `urllib`, `curl`, `node -e fetch` e `php -r file_get_contents`: os quatro receberam 200. `getaddrinfo("b.localhost")` devolveu `::1` e `127.0.0.1`.
 - Leitura de `go.etcd.io/bbolt@v1.5.1` no cache de módulos: `db.go` (`Timeout: 0` em `DefaultOptions`), `bolt_unix.go` (laço de `flock`), `tx.go` (`writeMeta`).
 - `zsh -c 'VEZ="echo oi"; $VEZ pesado 3 x'`: "command not found: echo oi", saída 127.
@@ -83,7 +83,7 @@ Não foi testado na revisão: SDK PHP em host virtual, AWS CLI em host virtual, 
 7. **Início dos dados do segmento contado pelo fim do arquivo.** O índice sabe o tamanho; o cabeçalho não precisa ser lido e arquivo de tamanho errado tira os blocos do lugar, o que o hash reprova.
 8. **Espera do lote do bbolt em 1 ms.** Medido em `store.Put` de 64 KiB, 300 repetições, duas rodadas, `GOMAXPROCS=2`, com outros times usando a máquina: um escritor, 13,5 ms com 1 ms de espera e de 24 a 26 ms com o padrão de 10 ms; oito escritores, 8,2 a 8,5 ms nos dois casos.
 9. **`URI-encode` fica em `sigv4.Encode`**, e a listagem com `encoding-type=url` usa a mesma função. O plano punha `encoding-type` em `core/list.go`; seria a mesma função escrita duas vezes.
-10. **A pasta de dados abre antes da porta.** Um segundo `balde serve` igual ao primeiro recebe "pasta de dados em uso", e não "porta em uso".
+10. **A pasta de dados abre antes da porta.** Um segundo `blobyard serve` igual ao primeiro recebe "pasta de dados em uso", e não "porta em uso".
 11. **`x-amz-content-sha256` ausente e assinatura SigV2 devolvem `AuthorizationHeaderMalformed`** com a explicação na mensagem. Os códigos que a AWS usa para isso não estão na lista da v1.
 12. **Commits sem coautor**, como manda a skill `style-edsu`. Ela também pede branch e aprovação a cada commit; aqui valeu a ordem da tarefa de commitar localmente, e o repositório já trabalhava em `main`.
 
@@ -91,16 +91,16 @@ Não foi testado na revisão: SDK PHP em host virtual, AWS CLI em host virtual, 
 
 1. **Vetores da AWS conferidos em outro endereço.** As páginas de assinatura saíram de `AmazonS3/latest/API/` para `AmazonS3/latest/developerguide/` (`sigv4-streaming`, `sigv4-streaming-trailers`, `sigv4-query-string-auth`; há versão `.md`). Os valores dos testes foram copiados de lá, e o tamanho dos dois corpos bate com o `Content-Length` da página. Nenhum cliente oficial usado aqui envia `STREAMING-AWS4-HMAC-SHA256-PAYLOAD` nem a variante com trailer: a prova desses dois modos é só o vetor e o assinador do teste.
 2. **Parâmetro `x-amz-*` da query que mudaria o objeto recebe 501.** O plano manda nunca tratá-lo como cabeçalho. Só que o SDK JS move cabeçalhos para a query da URL assinada: ignorar `x-amz-copy-source` gravaria um objeto vazio no lugar da cópia, e ignorar `x-amz-meta-*` perderia o metadado, os dois com 200. O checksum da query segue ignorado, porque o SDK JS o põe em toda URL de PUT. Quem precisa de metadado em URL assinada manda como cabeçalho assinado (`unhoistableHeaders` no SDK JS, coberto por `compat/js/fumaca.mjs`). T5, ao tirar `X-Amz-Copy-Source` de `unsupportedHeaders`, tem de manter a recusa na query: `TestPresignedURL` cobra isso.
-3. **Checksum de algoritmo desconhecido recebe 501.** O SDK Go já oferece SHA512, MD5 e XXHASH; aceitar calado faria o cliente acreditar que o balde conferiu.
+3. **Checksum de algoritmo desconhecido recebe 501.** O SDK Go já oferece SHA512, MD5 e XXHASH; aceitar calado faria o cliente acreditar que o blobyard conferiu.
 4. **O trailer tem de ser exatamente o anunciado em `x-amz-trailer`.** Faltando, sobrando ou trocado, `IncompleteBody`. No modo sem assinatura de pedaço, o anúncio é a única parte assinada.
 5. **O envio é cortado assim que passa de `x-amz-decoded-content-length`.** Em `aws-chunked` o `Content-Length` não limita o conteúdo, e a reserva de disco de T3 usa o tamanho declarado.
 6. **URL SigV2 recebe `AuthorizationQueryParametersError` com a instrução `signature_version = s3v4`**, e não "requisição sem assinatura". É o que o AWS CLI v1 gera por padrão.
 7. **Chave extra `rw` cria e apaga os buckets da própria lista.** Segue a regra "o resto é escrita". ListBuckets vale para qualquer chave e filtra pela mesma `auth.Authorize`.
 8. **O segredo da chave extra é sorteado, nunca escolhido.** `auth.Create` devolve o segredo; `List` também o traz, porque o SigV4 exige guardá-lo. O console (T6) não pode repassá-lo depois da criação.
-9. **`compat/cli/env.sh` compila antes de rodar.** A prova de T2 chama `auth.sh` direto e pegaria um `bin/balde` antigo.
+9. **`compat/cli/env.sh` compila antes de rodar.** A prova de T2 chama `auth.sh` direto e pegaria um `bin/blobyard` antigo.
 10. **`composer.lock` resolvido para PHP 8.2**, o mínimo do SDK. Resolvido no PHP 8.4 desta máquina, ele travava uma versão do Symfony que não instala em 8.2 e 8.3.
 11. **Criar e revogar chave passa por `index.Batch`.** A suspensão de escrita depois de erro de commit, que T3 pôs ali, vale também para as chaves.
-12. **A assinatura é conferida com três formas de limpar espaço em cabeçalho.** Os clientes oficiais discordam: o SDK Go junta só o espaço comum e apara qualquer um nas pontas; o SDK PHP mexe só em espaço ASCII; o AWS CLI junta e apara qualquer espaço Unicode. Com uma forma só, algum deles recebe 403 em `Content-Disposition` com U+202F, que o macOS em inglês põe no nome da captura de tela. O balde tenta as três (`spaceRules`) e grava sempre o cabeçalho que chegou.
+12. **A assinatura é conferida com três formas de limpar espaço em cabeçalho.** Os clientes oficiais discordam: o SDK Go junta só o espaço comum e apara qualquer um nas pontas; o SDK PHP mexe só em espaço ASCII; o AWS CLI junta e apara qualquer espaço Unicode. Com uma forma só, algum deles recebe 403 em `Content-Disposition` com U+202F, que o macOS em inglês põe no nome da captura de tela. O blobyard tenta as três (`spaceRules`) e grava sempre o cabeçalho que chegou.
 
 ## 2026-12-22, T3 (durabilidade e integridade)
 
@@ -148,15 +148,15 @@ Não foi testado no protótipo: assinatura de pedaços, SDK JS, SDK PHP, AWS CLI
 
 - Instalar o AWS CLI v2 (`brew install awscli`) se quiser a matriz com ele antes da publicação.
 - Ligar o Docker se quiser a suíte rodando em Linux antes da publicação.
-- Criar o repositório `edsuuu/balde`, ativar o GitHub Pages e o relato privado de vulnerabilidade.
-- Confirmar o nome `balde` antes de publicar.
+- Criar o repositório `edsuuu/blobyard`, ativar o GitHub Pages e o relato privado de vulnerabilidade.
+- Confirmar o nome `blobyard` antes de publicar.
 
 ## 2026-12-23, T4 (listagem, versionamento e semântica de objeto)
 
 1. **`versionId` é a sequência em 16 dígitos hexadecimais, ou `null`.** O `NextVersionIdMarker` é sempre a sequência, inclusive para a versão `null`: quem pagina apagando o que recebeu (é assim que se esvazia um bucket versionado) continua de onde parou mesmo com o marcador já apagado.
 2. **`x-amz-version-id` não vai para a versão `null`**, salvo quando o cliente a pede pelo nome ou quando o DELETE cria um marcador `null`. A AWS devolve `null` também no GET e no HEAD de bucket versionado; para isso o GET teria de ler o bucket a cada vez, e nenhum critério depende do cabeçalho.
 3. **DeleteObjects é uma transação só**, com um `fsync` para o lote inteiro. Registro ilegível e chave inválida viram erro daquela chave; qualquer outra falha desfaz o lote. `DeleteObject` é o mesmo caminho com um alvo.
-4. **O que é condicional e o balde não oferece recebe 501**: `If-Match` em PUT e em DELETE, `If-None-Match` diferente de `*` em PUT, `x-amz-if-match-*` e `ETag`, `LastModifiedTime` ou `Size` dentro do DeleteObjects. Ignorar apagaria ou sobrescreveria o que o cliente pediu para preservar.
+4. **O que é condicional e o blobyard não oferece recebe 501**: `If-Match` em PUT e em DELETE, `If-None-Match` diferente de `*` em PUT, `x-amz-if-match-*` e `ETag`, `LastModifiedTime` ou `Size` dentro do DeleteObjects. Ignorar apagaria ou sobrescreveria o que o cliente pediu para preservar.
 5. **`PutObjectAcl` e `PutBucketAcl` continuam 501.** A ACL só é aceita no cabeçalho do PUT. Efeito conhecido: `Storage::setVisibility` do Laravel falha; vai para os limites do README.
 6. **Checksum só na resposta do objeto inteiro.** Em 206 o valor guardado não confere com o pedaço e o SDK recusaria a resposta. O tipo devolvido é `FULL_OBJECT`; a T5 precisa devolver `COMPOSITE` para o checksum composto do multipart.
 7. **`version-id-marker` e `versionId` desconhecidos.** DELETE de versão que não existe devolve 204; GET e HEAD devolvem `NoSuchVersion`, também quando o id tem formato estranho.
@@ -189,14 +189,14 @@ Conferência dos testes: 14 defeitos postos de propósito em uma cópia do códi
 Limites conhecidos:
 
 - `GET` e `HEAD` com `partNumber`, e GetObjectAttributes, seguem 501.
-- O AWS CLI v2, ao copiar entre buckets um objeto acima de 8 MiB, consulta as tags da origem (`GetObjectTagging`). O primeiro CI provou que o `mv` falhava com 501. Como o balde recusa gravar tags, nenhum objeto tem: a leitura passou a devolver a lista vazia, e a gravação segue 501.
+- O AWS CLI v2, ao copiar entre buckets um objeto acima de 8 MiB, consulta as tags da origem (`GetObjectTagging`). O primeiro CI provou que o `mv` falhava com 501. Como o blobyard recusa gravar tags, nenhum objeto tem: a leitura passou a devolver a lista vazia, e a gravação segue 501.
 - CopyObject e UploadPartCopy só respondem no fim da cópia. A AWS manda espaços em branco para manter a conexão; aqui, uma cópia de vários GiB em disco lento pode passar do tempo limite do cliente. Não medido.
 
 Não testado: SDKs JS e PHP em multipart e cópia (matriz da T7), Linux e Complete com milhares de partes.
 
 ## 2026-12-23, T6 (console web)
 
-1. **A direção visual veio de `docs/arquitetura.md` e do padrão de design do programa.** Não foram buscadas referências externas em HTML. A ideia que só serve a este projeto é o balde que enche com o disco (no trilho e na tela de saúde), sobre a chapa com cristais de zinco (`web/spangle.svg`, desenhado aqui).
+1. **A direção visual veio de `docs/arquitetura.md` e do padrão de design do programa.** Não foram buscadas referências externas em HTML. A ideia que só serve a este projeto é o blobyard que enche com o disco (no trilho e na tela de saúde), sobre a chapa com cristais de zinco (`web/spangle.svg`, desenhado aqui).
 2. **Fonte do sistema dentro do produto**, sem fonte da web, como a arquitetura pede. A fonte de título em WOFF2 fica para o site (T8).
 3. **Dois tokens mudaram.** `--borda-forte` passou de `#8A949E` para `#737D88` no claro e de `#6B7682` para `#76818D` no escuro, para o contorno dos controles ter 3:1 também sobre o fundo e a chapa. Entraram `--metal`, `--metal-luz`, `--nivel`, `--t4`, `--alvo` e `--mov-nivel`. `node qa/contraste.mjs` confere os pares dos dois temas.
 4. **Restaurar uma versão regrava o conteúdo como a versão mais nova**, no servidor, com os mesmos cabeçalhos, metadados e algoritmo de checksum. A antiga continua onde está. Com o versionamento suspenso, essa gravação substitui de vez a versão sem id (`null`), mesmo que ela não seja a atual; por isso o console pede confirmação antes, a não ser que a restaurada seja a própria `null`.
@@ -204,7 +204,7 @@ Não testado: SDKs JS e PHP em multipart e cópia (matriz da T7), Linux e Comple
 6. **O envio pelo console é um PUT único, até 5 GiB, com crc64nvme.** Acima disso, AWS CLI ou SDK.
 7. **O link assinado é só de leitura, com o endereço da API editável.** O padrão é o mesmo nome do console com a porta da API; atrás de um proxy, a pessoa troca.
 8. **Cinco senhas erradas travam o endereço por 1 minuto.** A conferência e a contagem acontecem sob a mesma trava, senão tentativas em paralelo passavam todas. Atrás de um proxy, todos dividem o mesmo endereço.
-9. **Sessões ficam na memória por 12 horas.** Reiniciar o balde encerra todas.
+9. **Sessões ficam na memória por 12 horas.** Reiniciar o blobyard encerra todas.
 10. **`/healthz` responde sem sessão**, com 503 quando a escrita está suspensa.
 11. **O console calcula MD5 e checksum no próprio pacote**, sem mexer no `s3api`, que outra tarefa estava alterando.
 12. **Tabelas viram fichas pela largura da própria folha** (container query), não pela largura da janela: a lista de versões estourava em 768 px.
@@ -221,21 +221,21 @@ Não testado: Safari, Firefox, leitor de tela, console com TLS no navegador, Lin
 
 1. **As quatro passadas rodam a v1 inteira**, e não só bucket, objeto, listagem e URL assinada no host virtual, como dizia o plano. É menos código que manter dois roteiros por cliente e cobre mais. Cada cliente, em cada passada, começa com um servidor novo.
 2. **A lista do que a v1 oferece mora no gerador (`compat/matriz`).** Célula que não rodou reprova, operação desconhecida reprova, e só o que está em `notApplicable` pode deixar de rodar. Cada script apenas anota o que executou.
-3. **Cada cliente confere o host das próprias requisições.** O balde atende os dois estilos no mesmo servidor, então um cliente que ignorasse a opção de host virtual passaria calado em estilo de caminho.
+3. **Cada cliente confere o host das próprias requisições.** O blobyard atende os dois estilos no mesmo servidor, então um cliente que ignorasse a opção de host virtual passaria calado em estilo de caminho.
 4. **O certificado de teste leva o nome de cada bucket**, além de `*.localhost`: o `curl` não aceita curinga de um rótulo só (saiu com código 60). Um domínio real, com dois rótulos ou mais, não tem esse problema.
-5. **Comportamentos de cliente que a matriz mostra, sem mudar o balde** (a T8 põe no README):
+5. **Comportamentos de cliente que a matriz mostra, sem mudar o blobyard** (a T8 põe no README):
    - SDK PHP com `a/./b` e `a/../b`: o libcurl resolve o caminho depois de o SDK assinar, e o envio falha com `SignatureDoesNotMatch`. Com `'http' => ['curl' => [CURLOPT_PATH_AS_IS => true]]` passa. A célula só diz "normalizada pelo cliente" se esse segundo envio passar.
-   - SDK PHP devolve `us-east-1` em GetBucketLocation; o balde responde vazio, como a AWS.
+   - SDK PHP devolve `us-east-1` em GetBucketLocation; o blobyard responde vazio, como a AWS.
    - AWS CLI e SDK PHP só calculam CRC32C e CRC64NVME com a extensão CRT. Sem ela, o teste envia o valor pronto, e o que se prova é o servidor conferir, guardar e devolver.
    - AWS CLI não assina URL de PUT.
-6. **Nenhum defeito do balde apareceu**, então não há correção de produto nesta tarefa.
+6. **Nenhum defeito do blobyard apareceu**, então não há correção de produto nesta tarefa.
 7. **O pico de memória vem de `Maxrss` do processo do servidor**, e não de amostras do `ps`, que perderiam um pico curto. Medido nos dois jeitos de enviar 1 GiB: um PUT e multipart.
 8. **A vazão é medida sem SHA-256 nem checksum do lado do cliente**, para o número ser o do servidor. O GET lê do cache do sistema; o documento diz isso.
 9. **Os resultados crus ficam em `compat/matriz/resultados.tsv`**, ignorado pelo Git e sobrescrito a cada rodada: servem para conferir a matriz e a receita não precisa apagar nada.
 10. **`compat/cli/completo.sh` fica fora do `make compat-cli`.** É a passada lenta: cada operação abre um processo do AWS CLI. Com a máquina dividida, o `make matriz` levou 23 minutos, quase todos nele.
 11. **O gerenciador de envio continua sendo `feature/s3/manager`**, fixado no plano, apesar de marcado como obsoleto. Trocar por `transfermanager` é outra dependência e não muda o que a matriz prova.
 
-Conferência dos testes, com o binário compilado de uma cópia do código e passado por `BALDE_BIN`:
+Conferência dos testes, com o binário compilado de uma cópia do código e passado por `BLOBYARD_BIN`:
 
 - Sem conferir assinatura, sem conferir checksum, reescrevendo a chave com `path.Clean`, ignorando `If-None-Match` e ignorando `Range`: os quatro clientes reprovam as operações correspondentes.
 - Host virtual desligado no servidor: Go, JS e PHP reprovam as passadas de host virtual e seguem verdes nas de caminho.
@@ -255,14 +255,14 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 5. **`pages.yml` entrou**, fora da lista do plano: `programa/bin/publicar` liga o Pages por workflow.
 6. **`make ci` instala os SDKs JavaScript e PHP pelas travas** (alvo `sdks`, usado também por `make matriz`), para funcionar em clone limpo.
 7. **Caminhos pessoais saíram de `docs/plano.md` e de um caso de teste da matriz**, porque a publicação os recusa na árvore. O histórico ainda os tem: `publicar` trata disso com um commit novo.
-8. **A receita de extração sem o balde (`docs/formato.md`) procura os registros nos bytes do `index.db`**, sem biblioteca. Pode achar versão antiga; está dito lá.
+8. **A receita de extração sem o blobyard (`docs/formato.md`) procura os registros nos bytes do `index.db`**, sem biblioteca. Pode achar versão antiga; está dito lá.
 9. **Até 700 px a página mostra os prints de 375 px do console**, sem ampliar os de 1440. Até 1000 px, saúde e buckets ocupam a linha inteira. O corte de baixo é por `aspect-ratio`; no print de saúde do celular só aparece o espaço em disco, até a T9 regravar.
 10. **O script de extração pula marcador de exclusão e confere a chave no cabeçalho do segmento**; `internal/store/formato_test.go` roda o script como está no documento.
 
 ## 2026-12-23, T9 (QA)
 
 1. **O README foi seguido com portas 4160 e 4161 em `127.0.0.1`** e com o AWS CLI travado em venv temporário: 9000 e 9001 ficam fora da faixa reservada ao projeto e não há AWS CLI no sistema.
-2. **`qa/servidor.mjs` junta o que o teste do console e a gravação usam** (subir o balde, sessão da API e envio em partes assinado), tirado de `qa/console.mjs`.
+2. **`qa/servidor.mjs` junta o que o teste do console e a gravação usam** (subir o blobyard, sessão da API e envio em partes assinado), tirado de `qa/console.mjs`.
 3. **O vídeo é o screencast do Chrome montado pelo `ffmpeg`**, com o tempo real de cada quadro, e o fluxo anda pelo teclado para o foco mostrar onde a ação acontece. Sem cursor desenhado por cima.
 4. **O print estreito da saúde vai inteiro, de 375 x 1548**, do título ao último envio pendente: cortado em 812 px, a legenda falava do que não aparecia. O `.health img` saiu do CSS do celular.
 5. **O bucket `envios-da-loja` é gravado com versões ligadas**, para o corte de 375 px mostrar os dois estados que a legenda cita.
@@ -270,7 +270,7 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 
 ## 2026-12-23, correções da validação final
 
-1. **CopyObject sobre o próprio objeto sem mudança dá `InvalidRequest`.** Passa quando há `x-amz-metadata-directive: REPLACE`, `versionId` na origem (é como se restaura uma versão), `x-amz-storage-class` (o truque comum de "tocar" o objeto, mesmo sem classes no balde) ou um algoritmo de checksum que o objeto ainda não tem. A regra vem do comportamento conhecido do S3; nada foi conferido contra a AWS de verdade.
+1. **CopyObject sobre o próprio objeto sem mudança dá `InvalidRequest`.** Passa quando há `x-amz-metadata-directive: REPLACE`, `versionId` na origem (é como se restaura uma versão), `x-amz-storage-class` (o truque comum de "tocar" o objeto, mesmo sem classes no blobyard) ou um algoritmo de checksum que o objeto ainda não tem. A regra vem do comportamento conhecido do S3; nada foi conferido contra a AWS de verdade.
 2. **O exemplo de pasta foi para a ajuda abaixo do campo.** Nenhum campo do console tem mais `placeholder`, então a cor dele saiu do CSS.
 3. **Na página, a saúde e os buckets aparecem em tamanho real.** Reduzir um print de 1440 px para meia coluna é o que o deixava ilegível, e a saúde tinha o mesmo defeito (46%). Acima de 1000 px entram o print de 768 da saúde e o de 375 dos buckets, em 8 e 4 colunas. Os prints estreitos são gravados com o dobro de pontos.
 4. **`qa/console.mjs` com `CAPTURE=1` só sobrescreve os prints que grava.** Print de tela que deixar de existir sai à mão.

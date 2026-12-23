@@ -1,4 +1,4 @@
-module github.com/edsuuu/balde
+module github.com/edsuuu/blobyard
 
 go 1.27.5
 

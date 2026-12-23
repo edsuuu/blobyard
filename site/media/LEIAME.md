@@ -16,4 +16,4 @@ Gravadas do produto rodando. `make site-check MEDIA=1` exige todas, com os PNG d
 
 Até 700 px de largura a página troca para os de 375 px, sem ampliar nem cortar na lateral. Acima de 1000 px os buckets também usam o de 375, ao lado da saúde de 768, para os dois saírem em tamanho legível. Os WebP têm o dobro de pontos da medida no nome. Objetos, versões e buckets têm 375 x 812 e o `site.css` corta a sobra de baixo: confira os cortes ao regravar. A saúde vai inteira, do título ao último envio pendente, e o `height` dela no `index.html` é o que o `gravar.mjs` imprime. Os PNG têm 1440 x 900.
 
-Para regravar: `node qa/gravar.mjs` (precisa do Chrome e do ffmpeg). Ele sobe um balde em pasta temporária, preenche com dados fictícios, troca um byte para a saúde mostrar o dano e grava tudo desta pasta.
+Para regravar: `node qa/gravar.mjs` (precisa do Chrome e do ffmpeg). Ele sobe um blobyard em pasta temporária, preenche com dados fictícios, troca um byte para a saúde mostrar o dano e grava tudo desta pasta.

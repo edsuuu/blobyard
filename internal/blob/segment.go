@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edsuuu/balde/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 	KindObject = "object"
 	KindPart   = "part"
 
-	magic = "BALDESEG1\n"
+	magic = "BLOBYARDSEG1\n"
 )
 
 var ErrCorrupt = errors.New("segmento corrompido")
@@ -69,7 +69,7 @@ func Remove(files disk.FS, id string) error {
 }
 
 // Before devolve os segmentos com data de modificação anterior a limit. Arquivo com nome que não é
-// de segmento fica de fora: não foi o balde que pôs ali.
+// de segmento fica de fora: não foi o blobyard que pôs ali.
 func Before(files disk.FS, limit time.Time) ([]string, error) {
 	ids := []string{}
 	for shard := range 256 {

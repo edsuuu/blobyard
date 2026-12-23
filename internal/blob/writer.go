@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/edsuuu/balde/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk"
 )
 
 // Pending é um segmento inteiro em tmp/, ainda não sincronizado nem visível.

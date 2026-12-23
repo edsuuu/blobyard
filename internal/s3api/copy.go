@@ -12,9 +12,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const copySource = "X-Amz-Copy-Source"

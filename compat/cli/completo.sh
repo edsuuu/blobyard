@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # A v1 inteira pelo AWS CLI, uma linha de resultado por operação. Quem monta a matriz é
-# compat/go/matriz_test.go, que passa BALDE_ENDPOINT, BALDE_STYLE (path ou virtual) e BALDE_CA.
-# Sozinho, sobe o próprio balde em HTTP e estilo de caminho.
+# compat/go/matriz_test.go, que passa BLOBYARD_ENDPOINT, BLOBYARD_STYLE (path ou virtual) e BLOBYARD_CA.
+# Sozinho, sobe o próprio blobyard em HTTP e estilo de caminho.
 source "$(dirname "$0")/env.sh"
 
 export LC_ALL=en_US.UTF-8
-endpoint="${BALDE_ENDPOINT:-}"
-style="${BALDE_STYLE:-path}"
+endpoint="${BLOBYARD_ENDPOINT:-}"
+style="${BLOBYARD_STYLE:-path}"
 if [ -z "$endpoint" ]; then
   start_server
   endpoint="http://127.0.0.1:$port"
 fi
-if [ -n "${BALDE_CA:-}" ]; then
-  export AWS_CA_BUNDLE="$BALDE_CA"
+if [ -n "${BLOBYARD_CA:-}" ]; then
+  export AWS_CA_BUNDLE="$BLOBYARD_CA"
 fi
 printf '[default]\ns3 =\n  signature_version = s3v4\n  addressing_style = %s\n' "$style" >"$work_dir/config"
 export AWS_CONFIG_FILE="$work_dir/config"
@@ -344,7 +344,7 @@ check "envio de 64 MiB em partes pela ferramenta do cliente" managed
 fetch() {
   local url="$1"
   shift
-  curl --silent --show-error --path-as-is ${BALDE_CA:+--cacert "$BALDE_CA"} --output received --write-out '%{http_code}' "$@" "$url"
+  curl --silent --show-error --path-as-is ${BLOBYARD_CA:+--cacert "$BLOBYARD_CA"} --output received --write-out '%{http_code}' "$@" "$url"
 }
 signed_get() {
   local url

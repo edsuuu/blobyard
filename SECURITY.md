@@ -1,6 +1,6 @@
 # Política de segurança
 
-Não abra issue pública para falha de segurança. Use o [relato privado de vulnerabilidade do GitHub](https://github.com/edsuuu/balde/security/advisories/new).
+Não abra issue pública para falha de segurança. Use o [relato privado de vulnerabilidade do GitHub](https://github.com/edsuuu/blobyard/security/advisories/new).
 
 Diga a versão ou o commit, como reproduzir e o impacto. Não envie dados reais nem segredos.
 

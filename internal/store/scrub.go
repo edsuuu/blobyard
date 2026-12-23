@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 const (

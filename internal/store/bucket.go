@@ -3,7 +3,7 @@ package store
 import (
 	"time"
 
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 func (s *Store) CreateBucket(name string) error {

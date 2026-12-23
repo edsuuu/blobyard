@@ -23,7 +23,7 @@ var checksums = map[string]func() hash.Hash{
 	"sha256":    sha256.New,
 }
 
-// NewChecksum devolve nil para algoritmo que o balde não confere.
+// NewChecksum devolve nil para algoritmo que o blobyard não confere.
 func NewChecksum(algorithm string) hash.Hash {
 	create, isKnown := checksums[algorithm]
 	if !isKnown {

@@ -2,7 +2,7 @@ package s3api
 
 import "net/http"
 
-// getACL devolve sempre a mesma ACL privada: no balde tudo é privado, e x-amz-acl é ignorado.
+// getACL devolve sempre a mesma ACL privada: no blobyard tudo é privado, e x-amz-acl é ignorado.
 func (s *Server) getACL(w http.ResponseWriter, c *call) error {
 	if err := s.requireExisting(w, c); err != nil {
 		return err
@@ -16,7 +16,7 @@ func (s *Server) getACL(w http.ResponseWriter, c *call) error {
 	return nil
 }
 
-// getTagging devolve sempre a lista vazia: o balde recusa gravar tags, então nenhum objeto tem. O
+// getTagging devolve sempre a lista vazia: o blobyard recusa gravar tags, então nenhum objeto tem. O
 // AWS CLI v2 consulta as tags antes de copiar entre buckets em partes.
 func (s *Server) getTagging(w http.ResponseWriter, c *call) error {
 	if err := s.requireExisting(w, c); err != nil {

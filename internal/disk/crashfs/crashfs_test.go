@@ -6,7 +6,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/edsuuu/balde/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk"
 )
 
 var _ disk.FS = (*FS)(nil)

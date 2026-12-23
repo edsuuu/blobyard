@@ -19,11 +19,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/sigv4"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/sigv4"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
@@ -34,7 +34,7 @@ const (
 	defaultChecksum = "crc64nvme"
 )
 
-// Settings é o que o console precisa saber sobre como o balde subiu.
+// Settings é o que o console precisa saber sobre como o blobyard subiu.
 type Settings struct {
 	AccessKey  string
 	Secret     string
@@ -140,8 +140,8 @@ var causes = []struct {
 	{cause: store.ErrBucketNotEmpty, answer: failure{http.StatusConflict, "O bucket não está vazio. Apague os objetos, as versões e os envios pendentes."}},
 	{cause: store.ErrChanged, answer: failure{http.StatusConflict, "O objeto mudou durante a leitura. Tente de novo."}},
 	{cause: store.ErrNoSpace, answer: failure{http.StatusInsufficientStorage, "Não há espaço em disco para este envio."}},
-	{cause: store.ErrSuspended, answer: failure{http.StatusServiceUnavailable, "A escrita está suspensa por erro no índice. Reinicie o balde."}},
-	{cause: store.ErrUncertain, answer: failure{http.StatusServiceUnavailable, "O índice não confirmou a gravação. A escrita fica suspensa até reiniciar o balde."}},
+	{cause: store.ErrSuspended, answer: failure{http.StatusServiceUnavailable, "A escrita está suspensa por erro no índice. Reinicie o blobyard."}},
+	{cause: store.ErrUncertain, answer: failure{http.StatusServiceUnavailable, "O índice não confirmou a gravação. A escrita fica suspensa até reiniciar o blobyard."}},
 	{cause: store.ErrCorrupt, answer: failure{http.StatusInternalServerError, "O conteúdo no disco está danificado e não foi entregue. Restaure o segmento do backup."}},
 }
 
@@ -671,7 +671,7 @@ func (s *Server) abortUpload(w http.ResponseWriter, r *http.Request) error {
 	return done(w, http.StatusNoContent)
 }
 
-// healthz responde sem sessão, para um monitor: 503 quando o balde parou de aceitar escrita.
+// healthz responde sem sessão, para um monitor: 503 quando o blobyard parou de aceitar escrita.
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) error {
 	if s.store.WritesSuspended() {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "escrita suspensa"})

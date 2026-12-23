@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/index"
 	"go.etcd.io/bbolt"
 )
 
@@ -101,7 +101,7 @@ func TestDamagedRecordStopsTheCollection(t *testing.T) {
 		t.Fatal(err)
 	}
 	changeIndex(t, folder, func(tx *bbolt.Tx) error {
-		objects := tx.Bucket([]byte("o/balde"))
+		objects := tx.Bucket([]byte("o/bucket"))
 		name, raw := objects.Cursor().First()
 		raw = slices.Clone(raw)
 		raw[1] ^= 1
@@ -141,7 +141,7 @@ func TestCompleteBetweenTheListingAndTheIndexRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	changeIndex(t, folder, func(tx *bbolt.Tx) error {
-		uploads := tx.Bucket([]byte("u/balde"))
+		uploads := tx.Bucket([]byte("u/bucket"))
 		return errors.Join(uploads.Put([]byte("one\x001"), recordOf(completed)), uploads.Put([]byte("two\x001"), recordOf(pending)))
 	})
 
@@ -155,7 +155,7 @@ func TestCompleteBetweenTheListingAndTheIndexRead(t *testing.T) {
 	}
 	changeIndex(t, folder, func(tx *bbolt.Tx) error {
 		name := append([]byte("k\x00"), 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0)
-		return errors.Join(tx.Bucket([]byte("u/balde")).Delete([]byte("one\x001")), tx.Bucket([]byte("o/balde")).Put(name, recordOf(completed)))
+		return errors.Join(tx.Bucket([]byte("u/bucket")).Delete([]byte("one\x001")), tx.Bucket([]byte("o/bucket")).Put(name, recordOf(completed)))
 	})
 
 	opened = openStore(t, folder)

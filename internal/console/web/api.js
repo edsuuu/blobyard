@@ -1,4 +1,4 @@
-const offline = 'Não foi possível falar com o balde. Confira se o servidor está no ar.';
+const offline = 'Não foi possível falar com o blobyard. Confira se o servidor está no ar.';
 
 export class Api {
   csrf = 'login';
@@ -14,7 +14,7 @@ export class Api {
     try {
       response = await fetch(Api.url(path, query), {
         method,
-        headers: { 'X-Balde-CSRF': this.csrf },
+        headers: { 'X-Blobyard-CSRF': this.csrf },
         body: body && JSON.stringify(body),
       });
     } catch {
@@ -31,7 +31,7 @@ export class Api {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       request.open('PUT', Api.url(path, query));
-      request.setRequestHeader('X-Balde-CSRF', this.csrf);
+      request.setRequestHeader('X-Blobyard-CSRF', this.csrf);
       request.setRequestHeader('Content-Type', file.type || 'binary/octet-stream');
       request.upload.addEventListener('progress', (event) => onProgress(event.loaded));
       request.addEventListener('load', () => (request.status < 300 ? resolve() : reject(this.failure(request.status, path, request.responseText))));
@@ -43,11 +43,11 @@ export class Api {
   }
 
   failure(status, path, text) {
-    let message = `O balde respondeu ${status}.`;
+    let message = `O blobyard respondeu ${status}.`;
     try {
       message = JSON.parse(text).error;
     } catch {
-      message = `O balde respondeu ${status}.`;
+      message = `O blobyard respondeu ${status}.`;
     }
     if (status === 401 && path !== '/api/session') {
       this.onExpired();

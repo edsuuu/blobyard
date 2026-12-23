@@ -1,4 +1,4 @@
-# balde: validação
+# blobyard: validação
 
 Validação de 2026-12-23, em clone novo do commit `16d2fae`, refeita do zero depois das correções da rodada anterior. Máquina: Apple M2, 8 núcleos, 24 GiB, macOS 27.2.1, Go 1.27.5, Node 24.15.0, PHP 8.4.20, `aws-cli/1.46.3`, Chrome. A máquina era dividida com outros processos.
 
@@ -12,16 +12,16 @@ Os critérios são os de `docs/objetivo.md`. **31 passaram, nenhum falhou.** O 2
 | CI | `make ci` | saída 0 |
 | MZ | `make matriz` | saída 0 em 602 s; `docs/compatibilidade.md` regenerado sem diferença |
 | C | `cd compat && go test -count=1 -v ./go/` | 101 `PASS`, 0 `FAIL`; `TestMatriz` e `TestMedicoes` pulados aqui e rodados em MZ e M |
-| M | `TestMedicoes`, com `BALDE_MEDIR` em arquivo temporário | passou |
+| M | `TestMedicoes`, com `BLOBYARD_MEDIR` em arquivo temporário | passou |
 | CP | dois roteiros temporários de caixa-preta, escritos para esta rodada e fora do repositório: `botocore`, requisições assinadas à mão e API do console contra o binário | 196 e 11 conferências certas; as 6 divergências do primeiro estão explicadas abaixo |
 | K | `node qa/console.mjs`, também com `CAPTURE=1`, e `node qa/contraste.mjs` | fluxo só com teclado ok, em 375, 768 e 1440 px nos dois temas; 54 pares de contraste ok |
 | P | `make site-check MEDIA=1` e a página aberta no Chrome | 24 recursos, 17 mídias; nenhum 404, nenhum erro, nenhum recurso de fora |
 
-Das 6 divergências do primeiro roteiro, 5 eram dele: esperava a verificação em 6 segundos, e o balde só confere o prazo uma vez por minuto. Foram refeitas no segundo roteiro, com 66 segundos de espera, e passaram. A sexta é a observação 1.
+Das 6 divergências do primeiro roteiro, 5 eram dele: esperava a verificação em 6 segundos, e o blobyard só confere o prazo uma vez por minuto. Foram refeitas no segundo roteiro, com 66 segundos de espera, e passaram. A sexta é a observação 1.
 
 ## Do zero, pelo README
 
-`go build -o balde ./cmd/balde` no clone e os blocos do README na ordem. Diferenças para o texto: clone da pasta local, portas de 4160 a 4169 em `127.0.0.1` no lugar de 9000 e 9001, AWS CLI em venv temporário pelo `compat/cli/requirements.txt` e configuração do AWS CLI em arquivo temporário.
+`go build -o blobyard ./cmd/blobyard` no clone e os blocos do README na ordem. Diferenças para o texto: clone da pasta local, portas de 4160 a 4169 em `127.0.0.1` no lugar de 9000 e 9001, AWS CLI em venv temporário pelo `compat/cli/requirements.txt` e configuração do AWS CLI em arquivo temporário.
 
 | Passo do README | Resultado |
 |---|---|
@@ -31,8 +31,8 @@ Das 6 divergências do primeiro roteiro, 5 eram dele: esperava a verificação e
 | `GET /healthz` | 200, `{"status":"ok"}` |
 | `grep` do segmento (objeto corrompido) | acha o segmento; com um byte trocado o `cp` falha e não deixa arquivo; com o segmento do backup a leitura volta idêntica na hora |
 | `cp -a dados dados-backup` e subir a cópia | objeto de 64 MiB idêntico |
-| `git status` com `balde`, `dados/`, `data/` e `dados-backup/` na pasta | nada aparece |
-| script de `docs/formato.md` | extrai o objeto idêntico sem o balde |
+| `git status` com `blobyard`, `dados/`, `data/` e `dados-backup/` na pasta | nada aparece |
+| script de `docs/formato.md` | extrai o objeto idêntico sem o blobyard |
 
 Início:
 
@@ -48,7 +48,7 @@ Início:
 
 | Nº | Critério | Estado | Evidência |
 |---|---|---|---|
-| 1 | Binário, credenciais, pasta | passou | `go list -deps`: fora o balde, só `bbolt` v1.5.1 e o `x/sys` que ele puxa. Tabela de início acima |
+| 1 | Binário, credenciais, pasta | passou | `go list -deps`: fora o blobyard, só `bbolt` v1.5.1 e o `x/sys` que ele puxa. Tabela de início acima |
 | 2 | Primeiro uso só com o README | passou | tabela "Do zero" |
 | 3 | SigV4, quatro clientes, HTTP e HTTPS, dois estilos | passou | MZ: 4/4 por cliente |
 | 4 | Recusas com o erro certo | passou | CP: segredo errado, chave desconhecida, anônima, relógio a 16 minutos para os dois lados (a 14 passa), cabeçalho adulterado, `x-amz-*` não assinado; C `TestAuthRecusas` |
@@ -95,7 +95,7 @@ Carga média de 6,9 antes e 5,3 depois da medida. São referência, não promess
 
 ## Página
 
-Os 6 PNG, 10 WebP e o `demo.mp4` (1440 x 900, 18,2 s) já estavam no repositório, gravados por `qa/gravar.mjs` do console de um balde de verdade, com dados fictícios. Foram olhados na página e em quadros do vídeo, e não precisaram ser regravados.
+Os 6 PNG, 10 WebP e o `demo.mp4` (1440 x 900, 18,2 s) já estavam no repositório, gravados por `qa/gravar.mjs` do console de um blobyard de verdade, com dados fictícios. Foram olhados na página e em quadros do vídeo, e não precisaram ser regravados.
 
 A página foi aberta em 375, 768 e 1440 px nos dois temas: sem rolagem horizontal, todas as imagens carregadas, fonte do título carregada. O vídeo toca.
 
@@ -106,7 +106,7 @@ Os seis achados da rodada anterior foram corrigidos antes desta. Reconferidos ag
 Para o dev. Nenhuma entrega dado errado.
 
 1. **Segmento truncado perde também as faixas intactas.** Passos: enviar 3 MiB, cortar 1 byte do fim do arquivo em `seg/` e pedir `Range: bytes=0-1000`. Obtido: erro 500, porque o tamanho do arquivo é conferido ao abrir. O critério 23 diz que "Range fora do trecho estragado continua funcionando"; lido só para byte trocado, passa; lido também para arquivo truncado, falha. Falta decidir e escrever qual das duas leituras vale.
-2. **AWS CLI v1 e botocore esperam até o tempo limite depois de um PUT vazio recusado.** Passos: na mesma conexão, enviar um objeto de 0 byte que o balde recusa antes do corpo (412, 404 ou chave longa demais) e depois outro com corpo. Obtido: o segundo é gravado e o balde responde 200 em 50 ms, mas o cliente não lê a resposta e espera 60 segundos. É defeito do cliente: um servidor mínimo, sem balde, causa o mesmo. Fechar a conexão nessa recusa pode contornar; não foi testado.
+2. **AWS CLI v1 e botocore esperam até o tempo limite depois de um PUT vazio recusado.** Passos: na mesma conexão, enviar um objeto de 0 byte que o blobyard recusa antes do corpo (412, 404 ou chave longa demais) e depois outro com corpo. Obtido: o segundo é gravado e o blobyard responde 200 em 50 ms, mas o cliente não lê a resposta e espera 60 segundos. É defeito do cliente: um servidor mínimo, sem blobyard, causa o mesmo. Fechar a conexão nessa recusa pode contornar; não foi testado.
 3. **`--scrub-interval` menor que 1 minuto vale 1 minuto**, e o README não diz.
 
 ## Não testado

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
@@ -365,7 +365,7 @@ func (s *Server) deleteObjects(w http.ResponseWriter, c *call) error {
 	for _, object := range request.Objects {
 		target := store.Target{Key: object.Key, VersionID: object.VersionID}
 		if object.ETag != "" || object.LastModifiedTime != "" || object.Size != "" {
-			refuse(target, errNotImplemented.withMessage("O balde não oferece exclusão condicional."))
+			refuse(target, errNotImplemented.withMessage("O blobyard não oferece exclusão condicional."))
 			continue
 		}
 		if err := core.ValidateKey(object.Key); err != nil {

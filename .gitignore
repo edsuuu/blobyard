@@ -1,6 +1,6 @@
 bin/
 # O que o README manda criar aqui: o binário e as pastas de dados, com objetos e segredos de chaves.
-/balde
+/blobyard
 /dados*/
 /data/
 compat/cli/.venv/

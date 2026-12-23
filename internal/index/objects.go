@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edsuuu/balde/internal/core"
+	"github.com/edsuuu/blobyard/internal/core"
 	"go.etcd.io/bbolt"
 )
 

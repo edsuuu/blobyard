@@ -11,8 +11,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/store"
 	"go.etcd.io/bbolt"
 )
 
@@ -24,7 +24,7 @@ func openStore(t *testing.T) (*store.Store, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { objects.Close() })
-	if err := objects.CreateBucket("balde"); err != nil {
+	if err := objects.CreateBucket("bucket"); err != nil {
 		t.Fatal(err)
 	}
 	return objects, folder
@@ -32,7 +32,7 @@ func openStore(t *testing.T) (*store.Store, string) {
 
 func put(t *testing.T, objects *store.Store, folder, key, content string) (path string) {
 	t.Helper()
-	version, err := objects.Put("balde", key, store.Version{}, strings.NewReader(content), func() (store.Digest, error) { return store.Digest{}, nil })
+	version, err := objects.Put("bucket", key, store.Version{}, strings.NewReader(content), func() (store.Digest, error) { return store.Digest{}, nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func put(t *testing.T, objects *store.Store, folder, key, content string) (path 
 
 func isMarked(t *testing.T, objects *store.Store, key string) bool {
 	t.Helper()
-	version, err := objects.Head("balde", key, "")
+	version, err := objects.Head("bucket", key, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,12 +113,12 @@ func TestVerifyCollectsOrphans(t *testing.T) {
 
 func TestVerifyAbortsStaleUploads(t *testing.T) {
 	objects, folder := openStore(t)
-	upload, err := objects.CreateUpload("balde", store.Upload{Key: "k"})
+	upload, err := objects.CreateUpload("bucket", store.Upload{Key: "k"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	digest := func() (store.Digest, error) { return store.Digest{}, nil }
-	if _, err := objects.PutPart("balde", "k", upload.ID, 1, 1, strings.NewReader("x"), digest); err != nil {
+	if _, err := objects.PutPart("bucket", "k", upload.ID, 1, 1, strings.NewReader("x"), digest); err != nil {
 		t.Fatal(err)
 	}
 	files := func() int {
@@ -140,7 +140,7 @@ func TestVerifyAbortsStaleUploads(t *testing.T) {
 	if err != nil || last.Uploads != 1 || files() != 0 {
 		t.Errorf("last = %+v, %v; %d files in seg", last, err, files())
 	}
-	if _, err := objects.Upload("balde", "k", upload.ID); !errors.Is(err, store.ErrNoSuchUpload) {
+	if _, err := objects.Upload("bucket", "k", upload.ID); !errors.Is(err, store.ErrNoSuchUpload) {
 		t.Errorf("err = %v, want ErrNoSuchUpload", err)
 	}
 }

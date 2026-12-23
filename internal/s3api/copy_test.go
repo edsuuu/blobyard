@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/edsuuu/balde/internal/auth"
+	"github.com/edsuuu/blobyard/internal/auth"
 )
 
 func (s *testServer) segments() []string {
@@ -80,110 +80,110 @@ func TestCopyNeedsReadOnTheSource(t *testing.T) {
 
 func TestCopySourceIsParsed(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.put("/balde/a/../b%20%2B%25%3F%C3%A9", "x")
-	for _, source := range []string{"/balde/a/../b%20+%25%3F%C3%A9", "balde/a%2F..%2Fb%20%2B%25%3F%C3%A9", "balde/a/../b +%25?é"} {
-		server.send(testRequest{method: "PUT", target: "/balde/copy", headers: copyOf(source)}).wantStatus(t, http.StatusOK)
-		server.wantContent("/balde/copy", "x")
+	server.createBucket("bucket")
+	server.put("/bucket/a/../b%20%2B%25%3F%C3%A9", "x")
+	for _, source := range []string{"/bucket/a/../b%20+%25%3F%C3%A9", "bucket/a%2F..%2Fb%20%2B%25%3F%C3%A9", "bucket/a/../b +%25?é"} {
+		server.send(testRequest{method: "PUT", target: "/bucket/copy", headers: copyOf(source)}).wantStatus(t, http.StatusOK)
+		server.wantContent("/bucket/copy", "x")
 	}
 
 	for source, want := range map[string]*apiError{
-		"":                          errInvalidBucketName,
-		"/":                         errInvalidBucketName,
-		"//a":                       errInvalidBucketName,
-		"balde":                     errInvalidArgument,
-		"balde/":                    errInvalidArgument,
-		"balde/a%zz":                errInvalidArgument,
-		"balde/a%00b":               errInvalidArgument,
-		"balde/copy?versionId=":     errInvalidArgument,
-		"balde/copy?versionId=nope": errNoSuchVersion,
-		"balde/inexistente":         errNoSuchKey,
-		"outro/copy":                errNoSuchBucket,
+		"":                           errInvalidBucketName,
+		"/":                          errInvalidBucketName,
+		"//a":                        errInvalidBucketName,
+		"bucket":                     errInvalidArgument,
+		"bucket/":                    errInvalidArgument,
+		"bucket/a%zz":                errInvalidArgument,
+		"bucket/a%00b":               errInvalidArgument,
+		"bucket/copy?versionId=":     errInvalidArgument,
+		"bucket/copy?versionId=nope": errNoSuchVersion,
+		"bucket/inexistente":         errNoSuchKey,
+		"outro/copy":                 errNoSuchBucket,
 	} {
-		server.send(testRequest{method: "PUT", target: "/balde/refused", headers: copyOf(source)}).wantError(t, want)
+		server.send(testRequest{method: "PUT", target: "/bucket/refused", headers: copyOf(source)}).wantError(t, want)
 	}
-	server.send(testRequest{method: "HEAD", target: "/balde/refused"}).wantStatus(t, http.StatusNotFound)
+	server.send(testRequest{method: "HEAD", target: "/bucket/refused"}).wantStatus(t, http.StatusNotFound)
 }
 
 func TestCopyMetadataAndConditions(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	sent := server.send(testRequest{method: "PUT", target: "/balde/k", body: "x", headers: map[string]string{
+	server.createBucket("bucket")
+	sent := server.send(testRequest{method: "PUT", target: "/bucket/k", body: "x", headers: map[string]string{
 		"Content-Type": "text/plain", "X-Amz-Meta-Dono": "a", "X-Amz-Checksum-Crc32": "jNwWgw==",
 	}})
 	sent.wantStatus(t, http.StatusOK)
 	etag := sent.header.Get("ETag")
 	copyTo := func(target string, headers ...string) testAnswer {
-		return server.send(testRequest{method: "PUT", target: target, headers: copyOf("/balde/k", headers...)})
+		return server.send(testRequest{method: "PUT", target: target, headers: copyOf("/bucket/k", headers...)})
 	}
 	describe := func(target string) http.Header {
 		return server.send(testRequest{method: "HEAD", target: target, headers: map[string]string{"X-Amz-Checksum-Mode": "ENABLED"}}).header
 	}
 
-	copyTo("/balde/kept", "Content-Type", "ignored/type", "X-Amz-Meta-Dono", "ignored").wantStatus(t, http.StatusOK)
-	kept := describe("/balde/kept")
+	copyTo("/bucket/kept", "Content-Type", "ignored/type", "X-Amz-Meta-Dono", "ignored").wantStatus(t, http.StatusOK)
+	kept := describe("/bucket/kept")
 	if kept.Get("Content-Type") != "text/plain" || kept.Get("X-Amz-Meta-Dono") != "a" || kept.Get("X-Amz-Checksum-Crc32") != "jNwWgw==" || kept.Get("ETag") != etag {
 		t.Errorf("copied headers = %v", kept)
 	}
-	copyTo("/balde/replaced", "X-Amz-Metadata-Directive", "REPLACE", "Content-Type", "text/html", "X-Amz-Meta-Novo", "b", "X-Amz-Checksum-Algorithm", "SHA256").wantStatus(t, http.StatusOK)
-	replaced := describe("/balde/replaced")
+	copyTo("/bucket/replaced", "X-Amz-Metadata-Directive", "REPLACE", "Content-Type", "text/html", "X-Amz-Meta-Novo", "b", "X-Amz-Checksum-Algorithm", "SHA256").wantStatus(t, http.StatusOK)
+	replaced := describe("/bucket/replaced")
 	if replaced.Get("Content-Type") != "text/html" || replaced.Get("X-Amz-Meta-Novo") != "b" || replaced.Get("X-Amz-Meta-Dono") != "" || replaced.Get("X-Amz-Checksum-Sha256") == "" {
 		t.Errorf("replaced headers = %v", replaced)
 	}
-	copyTo("/balde/k", "X-Amz-Metadata-Directive", "REPLACE").wantStatus(t, http.StatusOK)
-	server.wantContent("/balde/k", "x")
+	copyTo("/bucket/k", "X-Amz-Metadata-Directive", "REPLACE").wantStatus(t, http.StatusOK)
+	server.wantContent("/bucket/k", "x")
 
-	copyTo("/balde/z", "X-Amz-Metadata-Directive", "OUTRA").wantError(t, errInvalidArgument)
-	copyTo("/balde/z", "X-Amz-Checksum-Algorithm", "SHA512").wantError(t, errNotImplemented)
-	copyTo("/balde/z", "X-Amz-Copy-Source-If-Match", `"outro"`).wantError(t, errPreconditionFailed)
-	copyTo("/balde/z", "X-Amz-Copy-Source-If-None-Match", etag).wantError(t, errPreconditionFailed)
-	copyTo("/balde/z", "X-Amz-Copy-Source-If-Unmodified-Since", "Mon, 02 Jan 2006 15:04:05 GMT").wantError(t, errPreconditionFailed)
-	copyTo("/balde/kept", "If-None-Match", "*").wantError(t, errPreconditionFailed)
-	server.send(testRequest{method: "HEAD", target: "/balde/z"}).wantStatus(t, http.StatusNotFound)
-	copyTo("/balde/z", "X-Amz-Copy-Source-If-Match", etag, "If-None-Match", "*").wantStatus(t, http.StatusOK)
+	copyTo("/bucket/z", "X-Amz-Metadata-Directive", "OUTRA").wantError(t, errInvalidArgument)
+	copyTo("/bucket/z", "X-Amz-Checksum-Algorithm", "SHA512").wantError(t, errNotImplemented)
+	copyTo("/bucket/z", "X-Amz-Copy-Source-If-Match", `"outro"`).wantError(t, errPreconditionFailed)
+	copyTo("/bucket/z", "X-Amz-Copy-Source-If-None-Match", etag).wantError(t, errPreconditionFailed)
+	copyTo("/bucket/z", "X-Amz-Copy-Source-If-Unmodified-Since", "Mon, 02 Jan 2006 15:04:05 GMT").wantError(t, errPreconditionFailed)
+	copyTo("/bucket/kept", "If-None-Match", "*").wantError(t, errPreconditionFailed)
+	server.send(testRequest{method: "HEAD", target: "/bucket/z"}).wantStatus(t, http.StatusNotFound)
+	copyTo("/bucket/z", "X-Amz-Copy-Source-If-Match", etag, "If-None-Match", "*").wantStatus(t, http.StatusOK)
 }
 
 // TestCopyOntoItself: como no S3, copiar um objeto sobre ele mesmo só vale se algo muda.
 func TestCopyOntoItself(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
+	server.createBucket("bucket")
 	server.createBucket("outro")
-	server.send(testRequest{method: "PUT", target: "/balde?versioning=", body: "<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>"}).wantStatus(t, http.StatusOK)
+	server.send(testRequest{method: "PUT", target: "/bucket?versioning=", body: "<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>"}).wantStatus(t, http.StatusOK)
 	copyTo := func(target, source string, headers ...string) testAnswer {
 		return server.send(testRequest{method: "PUT", target: target, headers: copyOf(source, headers...)})
 	}
-	sent := server.send(testRequest{method: "PUT", target: "/balde/a%20b", body: "x", headers: map[string]string{"X-Amz-Checksum-Crc32": "jNwWgw=="}})
+	sent := server.send(testRequest{method: "PUT", target: "/bucket/a%20b", body: "x", headers: map[string]string{"X-Amz-Checksum-Crc32": "jNwWgw=="}})
 	sent.wantStatus(t, http.StatusOK)
 	before := len(server.segments())
 
-	for _, source := range []string{"/balde/a%20b", "balde/a%20b", "balde%2Fa b"} {
-		copyTo("/balde/a%20b", source).wantError(t, errInvalidRequest)
+	for _, source := range []string{"/bucket/a%20b", "bucket/a%20b", "bucket%2Fa b"} {
+		copyTo("/bucket/a%20b", source).wantError(t, errInvalidRequest)
 	}
-	copyTo("/balde/a%20b", "/balde/a%20b", "X-Amz-Metadata-Directive", "COPY", "X-Amz-Meta-Dono", "ignored").wantError(t, errInvalidRequest)
-	copyTo("/balde/a%20b", "/balde/a%20b", "X-Amz-Checksum-Algorithm", "CRC32").wantError(t, errInvalidRequest)
-	copyTo("/balde/nada", "/balde/nada").wantError(t, errNoSuchKey)
+	copyTo("/bucket/a%20b", "/bucket/a%20b", "X-Amz-Metadata-Directive", "COPY", "X-Amz-Meta-Dono", "ignored").wantError(t, errInvalidRequest)
+	copyTo("/bucket/a%20b", "/bucket/a%20b", "X-Amz-Checksum-Algorithm", "CRC32").wantError(t, errInvalidRequest)
+	copyTo("/bucket/nada", "/bucket/nada").wantError(t, errNoSuchKey)
 	if after := len(server.segments()); after != before {
 		t.Errorf("%d segments after the refusals, want %d", after, before)
 	}
 
-	copyTo("/balde/a%20b", "/balde/a%20b", "X-Amz-Metadata-Directive", "REPLACE").wantStatus(t, http.StatusOK)
-	copyTo("/balde/a%20b", "/balde/a%20b", "X-Amz-Checksum-Algorithm", "SHA256").wantStatus(t, http.StatusOK)
-	copyTo("/balde/a%20b", "/balde/a%20b", "X-Amz-Storage-Class", "STANDARD").wantStatus(t, http.StatusOK)
-	copyTo("/balde/a%20b", "/balde/a%20b?versionId="+sent.header.Get("X-Amz-Version-Id")).wantStatus(t, http.StatusOK)
-	copyTo("/outro/a%20b", "/balde/a%20b").wantStatus(t, http.StatusOK)
-	server.wantContent("/balde/a%20b", "x")
+	copyTo("/bucket/a%20b", "/bucket/a%20b", "X-Amz-Metadata-Directive", "REPLACE").wantStatus(t, http.StatusOK)
+	copyTo("/bucket/a%20b", "/bucket/a%20b", "X-Amz-Checksum-Algorithm", "SHA256").wantStatus(t, http.StatusOK)
+	copyTo("/bucket/a%20b", "/bucket/a%20b", "X-Amz-Storage-Class", "STANDARD").wantStatus(t, http.StatusOK)
+	copyTo("/bucket/a%20b", "/bucket/a%20b?versionId="+sent.header.Get("X-Amz-Version-Id")).wantStatus(t, http.StatusOK)
+	copyTo("/outro/a%20b", "/bucket/a%20b").wantStatus(t, http.StatusOK)
+	server.wantContent("/bucket/a%20b", "x")
 }
 
 func TestDamagedSourceIsNotCopied(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.put("/balde/k", strings.Repeat("a", 100))
+	server.createBucket("bucket")
+	server.put("/bucket/k", strings.Repeat("a", 100))
 	damage(t, onlySegment(t, server.folder), 100)
-	uploadID := server.createUpload("/balde/p", nil)
-	for _, target := range []string{"/balde/copy", "/balde/p?partNumber=1&uploadId=" + uploadID} {
-		server.send(testRequest{method: "PUT", target: target, headers: copyOf("/balde/k")}).wantError(t, errInternal)
+	uploadID := server.createUpload("/bucket/p", nil)
+	for _, target := range []string{"/bucket/copy", "/bucket/p?partNumber=1&uploadId=" + uploadID} {
+		server.send(testRequest{method: "PUT", target: target, headers: copyOf("/bucket/k")}).wantError(t, errInternal)
 	}
-	server.send(testRequest{method: "HEAD", target: "/balde/copy"}).wantStatus(t, http.StatusNotFound)
+	server.send(testRequest{method: "HEAD", target: "/bucket/copy"}).wantStatus(t, http.StatusNotFound)
 	if left := server.segments(); len(left) != 1 {
 		t.Errorf("segments = %q, want only the damaged one", left)
 	}
@@ -194,46 +194,46 @@ func TestDamagedSourceIsNotCopied(t *testing.T) {
 
 func TestCopyReservesTheSizeOfTheSource(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.put("/balde/k", "x")
+	server.createBucket("bucket")
+	server.put("/bucket/k", "x")
 	server.objects.Reserve = 1 << 62
-	server.send(testRequest{method: "PUT", target: "/balde/copy", headers: copyOf("/balde/k")}).wantError(t, errInsufficientStorage)
+	server.send(testRequest{method: "PUT", target: "/bucket/copy", headers: copyOf("/bucket/k")}).wantError(t, errInsufficientStorage)
 }
 
 func TestMarkerIsNotASource(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.send(testRequest{method: "PUT", target: "/balde?versioning=", body: "<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>"}).wantStatus(t, http.StatusOK)
-	sent := server.send(testRequest{method: "PUT", target: "/balde/k", body: "x"})
-	marker := server.send(testRequest{method: "DELETE", target: "/balde/k"})
+	server.createBucket("bucket")
+	server.send(testRequest{method: "PUT", target: "/bucket?versioning=", body: "<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>"}).wantStatus(t, http.StatusOK)
+	sent := server.send(testRequest{method: "PUT", target: "/bucket/k", body: "x"})
+	marker := server.send(testRequest{method: "DELETE", target: "/bucket/k"})
 	markerID := marker.header.Get("X-Amz-Version-Id")
-	server.send(testRequest{method: "PUT", target: "/balde/copy", headers: copyOf("/balde/k")}).wantError(t, errNoSuchKey)
-	server.send(testRequest{method: "PUT", target: "/balde/copy", headers: copyOf("/balde/k?versionId=" + markerID)}).wantError(t, errInvalidRequest)
+	server.send(testRequest{method: "PUT", target: "/bucket/copy", headers: copyOf("/bucket/k")}).wantError(t, errNoSuchKey)
+	server.send(testRequest{method: "PUT", target: "/bucket/copy", headers: copyOf("/bucket/k?versionId=" + markerID)}).wantError(t, errInvalidRequest)
 
 	version := sent.header.Get("X-Amz-Version-Id")
-	restored := server.send(testRequest{method: "PUT", target: "/balde/k", headers: copyOf("/balde/k?versionId=" + version)})
+	restored := server.send(testRequest{method: "PUT", target: "/bucket/k", headers: copyOf("/bucket/k?versionId=" + version)})
 	restored.wantStatus(t, http.StatusOK)
 	if restored.header.Get("X-Amz-Copy-Source-Version-Id") != version || restored.header.Get("X-Amz-Version-Id") == version {
 		t.Errorf("headers = %v", restored.header)
 	}
-	server.wantContent("/balde/k", "x")
+	server.wantContent("/bucket/k", "x")
 }
 
 func TestCopyPartRange(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.put("/balde/k", "0123456789")
-	uploadID := server.createUpload("/balde/p", nil)
-	target := "/balde/p?partNumber=1&uploadId=" + uploadID
+	server.createBucket("bucket")
+	server.put("/bucket/k", "0123456789")
+	uploadID := server.createUpload("/bucket/p", nil)
+	target := "/bucket/p?partNumber=1&uploadId=" + uploadID
 	for _, refused := range []string{"bytes=5-10", "bytes=5-", "bytes=-5", "bytes=10-12", "5-6", "bytes=6-5"} {
-		server.send(testRequest{method: "PUT", target: target, headers: copyOf("/balde/k", "X-Amz-Copy-Source-Range", refused)}).wantError(t, errInvalidArgument)
+		server.send(testRequest{method: "PUT", target: target, headers: copyOf("/bucket/k", "X-Amz-Copy-Source-Range", refused)}).wantError(t, errInvalidArgument)
 	}
-	answer := server.send(testRequest{method: "PUT", target: target, headers: copyOf("/balde/k", "X-Amz-Copy-Source-Range", "bytes=2-9")})
+	answer := server.send(testRequest{method: "PUT", target: target, headers: copyOf("/bucket/k", "X-Amz-Copy-Source-Range", "bytes=2-9")})
 	answer.wantStatus(t, http.StatusOK)
 	var part copyResult
 	if err := xml.Unmarshal([]byte(answer.body), &part); err != nil || part.XMLName.Local != "CopyPartResult" {
 		t.Fatalf("%v: %s", err, answer.body)
 	}
-	server.complete("/balde/p", uploadID, nil, part.ETag).wantStatus(t, http.StatusOK)
-	server.wantContent("/balde/p", "23456789")
+	server.complete("/bucket/p", uploadID, nil, part.ETag).wantStatus(t, http.StatusOK)
+	server.wantContent("/bucket/p", "23456789")
 }

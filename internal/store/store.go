@@ -12,15 +12,15 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/disk"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/disk"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 const (
 	formatName = "FORMAT"
 	indexName  = "index.db"
-	format     = "balde 1\n"
+	format     = "blobyard 1\n"
 )
 
 var ErrInUse = errors.New("pasta de dados em uso por outro processo")
@@ -160,7 +160,7 @@ func inspect(files disk.FS) (fresh bool, err error) {
 		return false, fmt.Errorf("ler %s: %w", formatName, err)
 	}
 	if found != format {
-		return false, fmt.Errorf("%s traz %q e este balde só abre %q", formatName, found, format)
+		return false, fmt.Errorf("%s traz %q e este blobyard só abre %q", formatName, found, format)
 	}
 	// Vazio conta como ausente: o bbolt criaria um índice novo sobre os dados existentes.
 	info, err := files.Stat(indexName)

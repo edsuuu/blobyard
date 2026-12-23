@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/blob"
-	"github.com/edsuuu/balde/internal/disk"
-	"github.com/edsuuu/balde/internal/disk/crashfs"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/blob"
+	"github.com/edsuuu/blobyard/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk/crashfs"
+	"github.com/edsuuu/blobyard/internal/index"
 	"go.etcd.io/bbolt"
 )
 
@@ -67,7 +67,7 @@ func crashEverywhere(t *testing.T, scenario crashScenario, variant crashfs.Varia
 		}
 		folder := t.TempDir()
 		opened := openCrashing(t, files, seen, folder)
-		if err := opened.CreateBucket("balde"); err != nil {
+		if err := opened.CreateBucket("bucket"); err != nil {
 			t.Fatal(err)
 		}
 		// O motor confere se index.db existe na mesma pasta; no disco simulado basta um arquivo.
@@ -185,7 +185,7 @@ func checkAfterCrash(opened *Store, allowed []map[string][]byte) error {
 
 func putRun(key string, content []byte) func(opened *Store) error {
 	return func(opened *Store) error {
-		_, err := opened.Put("balde", key, Version{}, bytes.NewReader(content), noChecks)
+		_, err := opened.Put("bucket", key, Version{}, bytes.NewReader(content), noChecks)
 		return err
 	}
 }
@@ -212,7 +212,7 @@ func multipartScenarios(t *testing.T, bystander, old []byte) []crashScenario {
 			after:   map[string][]byte{"b": bystander, "k": slices.Concat(big, last)},
 			prepare: prepare,
 			run: func(opened *Store) error {
-				_, err := opened.CompleteUpload("balde", "k", uploadID, wanted)
+				_, err := opened.CompleteUpload("bucket", "k", uploadID, wanted)
 				return err
 			},
 		},
@@ -222,7 +222,7 @@ func multipartScenarios(t *testing.T, bystander, old []byte) []crashScenario {
 			after:   before,
 			prepare: prepare,
 			run: func(opened *Store) error {
-				_, err := opened.PutPart("balde", "k", uploadID, 1, 0, bytes.NewReader(old), noChecks)
+				_, err := opened.PutPart("bucket", "k", uploadID, 1, 0, bytes.NewReader(old), noChecks)
 				return err
 			},
 		},
@@ -302,13 +302,13 @@ func TestCrashCheckerCatchesBrokenOrders(t *testing.T) {
 		before: map[string][]byte{"k": old},
 		after:  map[string][]byte{},
 		run: func(opened *Store) error {
-			version, err := opened.Head("balde", "k", "")
+			version, err := opened.Head("bucket", "k", "")
 			if err != nil {
 				return err
 			}
 			opened.removeSegments(version.Segments)
 			return opened.index.Batch(func(tx *index.Tx) error {
-				_, err := removeVersion(tx, "balde", "k", nullVersion)
+				_, err := removeVersion(tx, "bucket", "k", nullVersion)
 				return err
 			})
 		},

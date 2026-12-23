@@ -10,4 +10,4 @@ labels: bug
 
 **O que aconteceu** (mensagem e trecho do log, sem chaves nem URL assinada):
 
-**Ambiente:** commit do balde, sistema, sistema de arquivos, TLS e estilo de endereço.
+**Ambiente:** commit do blobyard, sistema, sistema de arquivos, TLS e estilo de endereço.

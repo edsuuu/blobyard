@@ -217,7 +217,7 @@ func (r *report) table(document *strings.Builder, title string, operations []str
 func render(lines []string, date string) (string, []string) {
 	r := read(lines)
 	document := &strings.Builder{}
-	fmt.Fprintf(document, `# Compatibilidade do balde
+	fmt.Fprintf(document, `# Compatibilidade do blobyard
 
 Gerado por `+"`make matriz`"+` em %s. Não edite à mão.
 

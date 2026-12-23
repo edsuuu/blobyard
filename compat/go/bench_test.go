@@ -26,10 +26,10 @@ const (
 	largeRounds  = 3
 )
 
-// TestMedicoes é lento: roda por make medir, que aponta em BALDE_MEDIR o documento a escrever. Só
+// TestMedicoes é lento: roda por make medir, que aponta em BLOBYARD_MEDIR o documento a escrever. Só
 // registra os números; a única exigência é o teto de memória.
 func TestMedicoes(t *testing.T) {
-	output := os.Getenv("BALDE_MEDIR")
+	output := os.Getenv("BLOBYARD_MEDIR")
 	if output == "" {
 		t.Skip("rode make medir")
 	}

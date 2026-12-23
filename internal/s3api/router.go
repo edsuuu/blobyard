@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 type Server struct {
@@ -122,7 +122,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) error {
 	}
 	for name := range r.Header {
 		if isUnsupportedHeader(name) && !slices.Contains(matched.headers, name) {
-			return errNotImplemented.withMessage("O balde não oferece o que o cabeçalho " + name + " pede.")
+			return errNotImplemented.withMessage("O blobyard não oferece o que o cabeçalho " + name + " pede.")
 		}
 	}
 	return matched.handle(s, w, c)
@@ -190,7 +190,7 @@ func match(c *call) (route, error) {
 		for name := range query {
 			isKnown := name == candidate.marker || slices.Contains(candidate.parameters, name)
 			if !isKnown && !isClientParameter(name) {
-				return route{}, errNotImplemented.withMessage("O balde não oferece o parâmetro " + name + " nesta operação.")
+				return route{}, errNotImplemented.withMessage("O blobyard não oferece o parâmetro " + name + " nesta operação.")
 			}
 		}
 		c.query = query

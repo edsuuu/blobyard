@@ -1,33 +1,33 @@
-# balde
+# blobyard
 
 [English](README.en.md)
 
 Armazenamento compatível com S3 para um servidor só: um binário em Go, uma pasta de dados, um disco, com console web. Para quem guarda os próprios arquivos (backup, envios de uma aplicação, artefatos de build) em VPS, homelab ou servidor da empresa.
 
-Não é para quem precisa de alta disponibilidade, vários nós ou redundância entre discos: veja [onde o balde fica](#onde-o-balde-fica).
+Não é para quem precisa de alta disponibilidade, vários nós ou redundância entre discos: veja [onde o blobyard fica](#onde-o-blobyard-fica).
 
 Versão `0.1.0-dev`.
 
 ## Instalação
 
-Precisa do Go 1.27.5 ou mais novo. O balde roda em macOS e Linux (veja os [limites](#limites-conhecidos)).
+Precisa do Go 1.27.5 ou mais novo. O blobyard roda em macOS e Linux (veja os [limites](#limites-conhecidos)).
 
 ```sh
-git clone https://github.com/edsuuu/balde
-cd balde
-go build -o balde ./cmd/balde
+git clone https://github.com/edsuuu/blobyard
+cd blobyard
+go build -o blobyard ./cmd/blobyard
 ```
 
 Não existe credencial padrão. A chave raiz vem do ambiente e o segredo tem de ter pelo menos 16 caracteres:
 
 ```sh
-export BALDE_ROOT_ACCESS_KEY=admin
-export BALDE_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
-echo "$BALDE_ROOT_SECRET_KEY"   # guarde em um lugar seguro
-./balde serve --data ./dados
+export BLOBYARD_ROOT_ACCESS_KEY=admin
+export BLOBYARD_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
+echo "$BLOBYARD_ROOT_SECRET_KEY"   # guarde em um lugar seguro
+./blobyard serve --data ./dados
 ```
 
-A pasta de dados tem de ser **nova ou vazia** (`lost+found` e `.DS_Store` são tolerados) na primeira vez. Em pasta com outro conteúdo o balde não inicia e não altera nada. Só um processo usa a pasta por vez.
+A pasta de dados tem de ser **nova ou vazia** (`lost+found` e `.DS_Store` são tolerados) na primeira vez. Em pasta com outro conteúdo o blobyard não inicia e não altera nada. Só um processo usa a pasta por vez.
 
 A API S3 escuta em `:9000`, **em todas as interfaces e sem TLS**. Fora de uma máquina de teste, use `--tls-cert` e `--tls-key`, ou `--listen 127.0.0.1:9000` atrás de um proxy reverso que preserve o cabeçalho `Host`. O console escuta só em `127.0.0.1:9001`.
 
@@ -47,7 +47,7 @@ s3 cp s3://fotos/foto.jpg volta.jpg
 cmp foto.jpg volta.jpg && echo idêntico
 ```
 
-Para gerar URL assinada com o AWS CLI v1 é preciso escolher SigV4, porque o balde recusa SigV2:
+Para gerar URL assinada com o AWS CLI v1 é preciso escolher SigV4, porque o blobyard recusa SigV2:
 
 ```sh
 aws configure set default.s3.signature_version s3v4
@@ -60,8 +60,8 @@ O AWS CLI só assina URL de leitura. Para URL de envio (PUT), use um SDK.
 
 Troque o endpoint e as chaves. Há duas formas de endereçar o bucket:
 
-- **Estilo de caminho** (`http://servidor:9000/fotos/foto.jpg`): é o que funciona sem configurar nada no balde. Com endpoint por IP, os SDKs e o CLI já usam. Com endpoint por nome, ligue no cliente: `UsePathStyle: true` (Go), `forcePathStyle: true` (JavaScript), `'use_path_style_endpoint' => true` (PHP), `AWS_USE_PATH_STYLE_ENDPOINT=true` (Laravel).
-- **Host virtual** (`http://fotos.s3.exemplo:9000/foto.jpg`): suba o balde com `--domain s3.exemplo` (ou `--domain localhost`), com DNS e certificado que cubram `*.s3.exemplo`.
+- **Estilo de caminho** (`http://servidor:9000/fotos/foto.jpg`): é o que funciona sem configurar nada no blobyard. Com endpoint por IP, os SDKs e o CLI já usam. Com endpoint por nome, ligue no cliente: `UsePathStyle: true` (Go), `forcePathStyle: true` (JavaScript), `'use_path_style_endpoint' => true` (PHP), `AWS_USE_PATH_STYLE_ENDPOINT=true` (Laravel).
+- **Host virtual** (`http://fotos.s3.exemplo:9000/foto.jpg`): suba o blobyard com `--domain s3.exemplo` (ou `--domain localhost`), com DNS e certificado que cubram `*.s3.exemplo`.
 
 Particularidades vistas nos testes:
 
@@ -85,7 +85,7 @@ Abra `http://127.0.0.1:9001` e entre com a chave raiz. Dá para criar bucket, en
 
 Para usar de outra máquina, prefira um túnel (`ssh -L 9001:127.0.0.1:9001 servidor`) a expor a porta.
 
-`GET /healthz`, na porta do console, responde sem sessão: `200`, ou `503` quando o balde parou de aceitar escrita.
+`GET /healthz`, na porta do console, responde sem sessão: `200`, ou `503` quando o blobyard parou de aceitar escrita.
 
 ## Opções
 
@@ -103,7 +103,7 @@ Para usar de outra máquina, prefira um túnel (`ssh -L 9001:127.0.0.1:9001 serv
 
 ## Como a durabilidade funciona
 
-Uma escrita só recebe `200` depois desta ordem: o conteúdo é gravado em `tmp/` com o SHA-256 de cada bloco de 1 MiB, sincronizado (`fsync`), renomeado para `seg/`, a pasta é sincronizada, e só então o índice confirma a versão. Queda antes da confirmação deixa no máximo lixo que o balde limpa depois; queda depois não perde a escrita.
+Uma escrita só recebe `200` depois desta ordem: o conteúdo é gravado em `tmp/` com o SHA-256 de cada bloco de 1 MiB, sincronizado (`fsync`), renomeado para `seg/`, a pasta é sincronizada, e só então o índice confirma a versão. Queda antes da confirmação deixa no máximo lixo que o blobyard limpa depois; queda depois não perde a escrita.
 
 Toda leitura confere os blocos pedidos. Bloco que não confere nunca é entregue: o cliente recebe erro ou um corpo incompleto. A verificação em segundo plano relê tudo a cada `--scrub-interval`.
 
@@ -111,7 +111,7 @@ Isso foi testado com simulação de queda em cada passo de disco e com `kill -9`
 
 ## A tela de saúde mostra objeto corrompido
 
-O balde detecta e não conserta. Os outros objetos seguem íntegros e a marca é só informativa.
+O blobyard detecta e não conserta. Os outros objetos seguem íntegros e a marca é só informativa.
 
 1. Veja se o disco está com defeito (SMART, log do sistema). Se estiver, mova os dados para outro disco.
 2. Se você ainda tem o arquivo original, envie de novo.
@@ -129,20 +129,20 @@ A leitura volta na hora e a marca sai na verificação seguinte.
 
 O `index.db` diz quais arquivos de `seg/` formam cada objeto, então **`index.db` e `seg/` têm de ser do mesmo momento**. Um índice antigo sobre um `seg/` novo faz os objetos recentes serem tratados como órfãos e apagados depois de 24 horas.
 
-A v1 não tem backup a quente. Pare o balde (ou use um snapshot atômico do sistema de arquivos) e copie a pasta inteira:
+A v1 não tem backup a quente. Pare o blobyard (ou use um snapshot atômico do sistema de arquivos) e copie a pasta inteira:
 
 ```sh
-cp -a dados dados-backup          # com o balde parado
+cp -a dados dados-backup          # com o blobyard parado
 ```
 
-Para restaurar, pare o balde, ponha a cópia inteira no lugar e inicie. Guarde o backup em outro disco: ele tem os objetos e os segredos das chaves extras, sem criptografia.
+Para restaurar, pare o blobyard, ponha a cópia inteira no lugar e inicie. Guarde o backup em outro disco: ele tem os objetos e os segredos das chaves extras, sem criptografia.
 
 ## Limites conhecidos
 
 - Um nó e um disco, sem redundância: disco perdido é dado perdido, se não houver backup.
 - Detecta corrupção e não conserta.
 - Queda de energia em hardware real não foi testada.
-- O balde foi desenvolvido no macOS. No Linux, a suíte roda só no CI (Ubuntu); a matriz completa e as medições são do macOS.
+- O blobyard foi desenvolvido no macOS. No Linux, a suíte roda só no CI (Ubuntu); a matriz completa e as medições são do macOS.
 - Clientes fora dos quatro oficiais (SDK Go, AWS CLI, SDK JavaScript, SDK PHP) não foram testados. O AWS CLI v2 roda no CI só nos scripts de `compat/cli`, em Linux.
 - Migração a partir do MinIO não foi testada.
 - Um GET longo de objeto enviado em partes pode ser cortado se o objeto for sobrescrito ou apagado durante a leitura.
@@ -152,7 +152,7 @@ Para restaurar, pare o balde, ponha a cópia inteira no lugar e inicie. Guarde o
 - O console foi testado só no Chrome, sem leitor de tela. Entrar de novo no mesmo navegador não encerra a sessão anterior no servidor, que vale até completar 12 horas.
 - Sem Windows, SigV2, SigV4A, CORS, bucket público e métricas.
 
-## Onde o balde fica
+## Onde o blobyard fica
 
 Conferido em 2026-12-22 nas páginas dos próprios projetos. Nenhum foi executado por nós; a tabela repete o que cada um publica.
 

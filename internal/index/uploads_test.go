@@ -8,20 +8,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/core"
+	"github.com/edsuuu/blobyard/internal/core"
 )
 
 func addUpload(t *testing.T, opened *Index, key string) Upload {
 	t.Helper()
 	upload := Upload{Key: key, Created: time.Now(), Metadata: map[string]string{"dono": "x"}, Algorithm: "crc32"}
-	update(t, opened, func(tx *Tx) error { return tx.AddUpload("balde", &upload) })
+	update(t, opened, func(tx *Tx) error { return tx.AddUpload("bucket", &upload) })
 	return upload
 }
 
 func putPart(t *testing.T, opened *Index, upload Upload, number int, segment string) (replaced []Segment) {
 	t.Helper()
 	update(t, opened, func(tx *Tx) (err error) {
-		replaced, err = tx.PutPart("balde", upload.Key, upload.ID, Part{Number: number, Segments: []Segment{{ID: segment, Size: 1}}})
+		replaced, err = tx.PutPart("bucket", upload.Key, upload.ID, Part{Number: number, Segments: []Segment{{ID: segment, Size: 1}}})
 		return err
 	})
 	return replaced
@@ -30,7 +30,7 @@ func putPart(t *testing.T, opened *Index, upload Upload, number int, segment str
 func openWithUploads(t *testing.T) *Index {
 	t.Helper()
 	opened := openIndex(t)
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) })
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) })
 	return opened
 }
 
@@ -53,11 +53,11 @@ func TestPartsAreReplacedAndOrdered(t *testing.T) {
 	}
 
 	view(t, opened, func(tx *Tx) error {
-		found, err := tx.Upload("balde", "k", upload.ID)
+		found, err := tx.Upload("bucket", "k", upload.ID)
 		if err != nil || found.Key != "k" || found.ID != upload.ID || found.Metadata["dono"] != "x" || found.Algorithm != "crc32" {
 			t.Errorf("Upload() = %+v, %v", found, err)
 		}
-		parts, err := tx.Parts("balde", "k", upload.ID)
+		parts, err := tx.Parts("bucket", "k", upload.ID)
 		numbers := []int{}
 		for _, part := range parts {
 			numbers = append(numbers, part.Number)
@@ -72,7 +72,7 @@ func TestPartsAreReplacedAndOrdered(t *testing.T) {
 	}
 
 	update(t, opened, func(tx *Tx) error {
-		released, err := tx.DeleteUpload("balde", "k", upload.ID)
+		released, err := tx.DeleteUpload("bucket", "k", upload.ID)
 		if len(released) != 4 {
 			t.Errorf("released = %v", released)
 		}
@@ -81,7 +81,7 @@ func TestPartsAreReplacedAndOrdered(t *testing.T) {
 	if got := references(t, opened); !slices.Equal(got, []string{"other"}) {
 		t.Errorf("references after the delete = %q", got)
 	}
-	if err := opened.Batch(func(tx *Tx) error { return tx.DeleteBucket("balde") }); !errors.Is(err, ErrBucketNotEmpty) {
+	if err := opened.Batch(func(tx *Tx) error { return tx.DeleteBucket("bucket") }); !errors.Is(err, ErrBucketNotEmpty) {
 		t.Errorf("DeleteBucket() with a pending upload = %v", err)
 	}
 }
@@ -98,13 +98,13 @@ func TestUnknownUpload(t *testing.T) {
 		"id of another time": {"k", upload.ID[:47] + "x"},
 	} {
 		err := opened.Batch(func(tx *Tx) error {
-			if _, err := tx.Upload("balde", target[0], target[1]); !errors.Is(err, ErrNoSuchUpload) {
+			if _, err := tx.Upload("bucket", target[0], target[1]); !errors.Is(err, ErrNoSuchUpload) {
 				t.Errorf("%s: Upload() = %v", name, err)
 			}
-			if _, err := tx.DeleteUpload("balde", target[0], target[1]); !errors.Is(err, ErrNoSuchUpload) {
+			if _, err := tx.DeleteUpload("bucket", target[0], target[1]); !errors.Is(err, ErrNoSuchUpload) {
 				t.Errorf("%s: DeleteUpload() = %v", name, err)
 			}
-			_, err := tx.PutPart("balde", target[0], target[1], Part{Number: 1})
+			_, err := tx.PutPart("bucket", target[0], target[1], Part{Number: 1})
 			return err
 		})
 		if !errors.Is(err, ErrNoSuchUpload) {
@@ -124,7 +124,7 @@ func TestSeekUploads(t *testing.T) {
 	}
 	ids := func(query core.Query) (found []string, prefixes []string) {
 		view(t, opened, func(tx *Tx) error {
-			seek, err := tx.SeekUploads("balde")
+			seek, err := tx.SeekUploads("bucket")
 			if err != nil {
 				return err
 			}
@@ -165,7 +165,7 @@ func TestDamagedPartCanStillBeAborted(t *testing.T) {
 	putPart(t, opened, upload, 1, "good")
 	putPart(t, opened, upload, 2, "damaged")
 	update(t, opened, func(tx *Tx) error {
-		uploads, err := tx.uploads("balde")
+		uploads, err := tx.uploads("bucket")
 		if err != nil {
 			return err
 		}
@@ -175,13 +175,13 @@ func TestDamagedPartCanStillBeAborted(t *testing.T) {
 		return uploads.Put(name, raw)
 	})
 	view(t, opened, func(tx *Tx) error {
-		if _, err := tx.Parts("balde", "k", upload.ID); !errors.Is(err, ErrCorruptRecord) {
+		if _, err := tx.Parts("bucket", "k", upload.ID); !errors.Is(err, ErrCorruptRecord) {
 			t.Errorf("Parts() = %v, want ErrCorruptRecord", err)
 		}
 		return nil
 	})
 	update(t, opened, func(tx *Tx) error {
-		released, err := tx.DeleteUpload("balde", "k", upload.ID)
+		released, err := tx.DeleteUpload("bucket", "k", upload.ID)
 		if len(released) != 1 || released[0].ID != "good" {
 			t.Errorf("released = %v", released)
 		}

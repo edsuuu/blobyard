@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/edsuuu/balde/internal/disk"
+	"github.com/edsuuu/blobyard/internal/disk"
 )
 
 func newFolder(t *testing.T) (disk.FS, string) {
@@ -26,7 +26,7 @@ func newFolder(t *testing.T) (disk.FS, string) {
 
 func publish(t *testing.T, files disk.FS, folder string, content []byte) *Pending {
 	t.Helper()
-	pending, err := Write(files, Header{Bucket: "balde", Key: "a\nb", Kind: KindObject}, bytes.NewReader(content))
+	pending, err := Write(files, Header{Bucket: "bucket", Key: "a\nb", Kind: KindObject}, bytes.NewReader(content))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestSegmentFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "BALDESEG1\n" + `{"bucket":"balde","key":"a\nb","kind":"object","block":1048576}` + "\noi"
+	want := "BLOBYARDSEG1\n" + `{"bucket":"bucket","key":"a\nb","kind":"object","block":1048576}` + "\noi"
 	if len(raw) != len(want)+32 || string(raw[:len(want)]) != want {
 		t.Errorf("segment = %q, want prefix %q and 32 bytes of hash", raw, want)
 	}

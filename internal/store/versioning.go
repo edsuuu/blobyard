@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 // Target é o que um DELETE pede. VersionID vazio não escolhe versão.

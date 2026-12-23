@@ -65,7 +65,7 @@ code, pre { font-family: var(--mono); }
 .button:hover { border-color: var(--texto); }
 .button.primary { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
 
-/* A imagem do console sai da chapa com o aro de cobre do balde */
+/* A imagem do console sai da chapa com o aro de cobre do blobyard */
 .shot { margin: calc(-1 * var(--e8)) var(--margem) 0; }
 .lid { position: relative; border: 1px solid var(--borda-forte); border-top: 8px solid var(--cobre); border-radius: var(--raio); overflow: hidden; background: var(--superficie); }
 

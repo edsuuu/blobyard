@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/sigv4"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/sigv4"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 // call é uma requisição com a assinatura já conferida.
@@ -87,7 +87,7 @@ func refuseQueryHeaders(r *http.Request) error {
 	for name := range r.URL.Query() {
 		header := http.CanonicalHeaderKey(name)
 		if isUnsupportedHeader(header) || strings.HasPrefix(header, metadataPrefix) {
-			return errNotImplemented.withMessage("O balde não aceita " + name + " na query da URL. Envie como cabeçalho assinado.")
+			return errNotImplemented.withMessage("O blobyard não aceita " + name + " na query da URL. Envie como cabeçalho assinado.")
 		}
 	}
 	return nil
@@ -222,7 +222,7 @@ func (c *call) contentSize() (int64, error) {
 }
 
 // declareChecksums aceita um checksum só, em cabeçalho ou em trailer. Algoritmo desconhecido é
-// recusado: ignorado, o cliente acreditaria que o balde conferiu.
+// recusado: ignorado, o cliente acreditaria que o blobyard conferiu.
 func (p *payload) declareChecksums(headers http.Header) error {
 	for name := range headers {
 		algorithm, isChecksum := strings.CutPrefix(name, checksumPrefix)
@@ -232,7 +232,7 @@ func (p *payload) declareChecksums(headers http.Header) error {
 		}
 		checksum := core.NewChecksum(algorithm)
 		if checksum == nil {
-			return errNotImplemented.withMessage("O balde não confere " + name + ".")
+			return errNotImplemented.withMessage("O blobyard não confere " + name + ".")
 		}
 		if err := p.declare(checksum, headers.Get(name)); err != nil {
 			return err
@@ -245,7 +245,7 @@ func (p *payload) declareChecksums(headers http.Header) error {
 		algorithm, _ := strings.CutPrefix(strings.ToLower(declared), strings.ToLower(checksumPrefix))
 		checksum := core.NewChecksum(algorithm)
 		if checksum == nil {
-			return errNotImplemented.withMessage("O balde não confere o trailer " + declared + ".")
+			return errNotImplemented.withMessage("O blobyard não confere o trailer " + declared + ".")
 		}
 		p.trailer, p.trailerHash = algorithm, checksum
 	}
@@ -260,7 +260,7 @@ func (p *payload) declareSHA256(declared string) error {
 		return nil
 	}
 	if strings.HasPrefix(declared, "STREAMING-") {
-		return errNotImplemented.withMessage("O balde não aceita corpo em " + declared + ".")
+		return errNotImplemented.withMessage("O blobyard não aceita corpo em " + declared + ".")
 	}
 	sum, err := hex.DecodeString(declared)
 	if err != nil || len(sum) != sha256.Size {

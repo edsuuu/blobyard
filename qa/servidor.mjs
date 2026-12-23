@@ -1,18 +1,18 @@
-// O que o teste do console e a gravação usam para falar com um balde de verdade, com dados fictícios.
+// O que o teste do console e a gravação usam para falar com um blobyard de verdade, com dados fictícios.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { sleep } from './cdp.mjs';
 
-export const accessKey = 'BALDETESTE';
-export const secretKey = 'balde-teste-segredo';
+export const accessKey = 'BLOBYARDTESTE';
+export const secretKey = 'blobyard-teste-segredo';
 
 // startServer usa o primeiro par de portas livre de 4160 a 4168.
 export async function startServer(binary, data, options = []) {
   for (let port = 4160; port < 4168; port++) {
     const child = spawn(binary, ['serve', '--data', data, '--listen', `127.0.0.1:${port}`, '--console', `127.0.0.1:${port + 1}`, ...options], {
-      env: { ...process.env, BALDE_ROOT_ACCESS_KEY: accessKey, BALDE_ROOT_SECRET_KEY: secretKey },
+      env: { ...process.env, BLOBYARD_ROOT_ACCESS_KEY: accessKey, BLOBYARD_ROOT_SECRET_KEY: secretKey },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     const server = { child, api: `http://127.0.0.1:${port}`, console: `http://127.0.0.1:${port + 1}`, log: '' };
@@ -38,9 +38,9 @@ export async function stopServer(server) {
 
 // apiSession abre uma sessão por fora da tela, para preparar e conferir o que os testes precisam.
 export async function apiSession(server) {
-  const login = await fetch(`${server.console}/api/session`, { method: 'POST', headers: { 'X-Balde-CSRF': 'login' }, body: JSON.stringify({ accessKey, secretKey }) });
+  const login = await fetch(`${server.console}/api/session`, { method: 'POST', headers: { 'X-Blobyard-CSRF': 'login' }, body: JSON.stringify({ accessKey, secretKey }) });
   const { csrf } = await login.json();
-  const headers = { 'X-Balde-CSRF': csrf, cookie: login.headers.get('set-cookie').split(';')[0] };
+  const headers = { 'X-Blobyard-CSRF': csrf, cookie: login.headers.get('set-cookie').split(';')[0] };
   const call = async (method, path, body) => {
     const response = await fetch(server.console + path, { method, headers, body });
     assert.ok(response.ok, `${method} ${path}: ${response.status} ${await response.clone().text()}`);

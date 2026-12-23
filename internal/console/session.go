@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	cookieName    = "balde_session"
-	csrfHeader    = "X-Balde-CSRF"
+	cookieName    = "blobyard_session"
+	csrfHeader    = "X-Blobyard-CSRF"
 	sessionLength = 12 * time.Hour
 	maxFailures   = 5
 	lockLength    = time.Minute
@@ -30,7 +30,7 @@ type failures struct {
 	until time.Time
 }
 
-// sessions fica só na memória: reiniciar o balde encerra todas.
+// sessions fica só na memória: reiniciar o blobyard encerra todas.
 type sessions struct {
 	now func() time.Time
 

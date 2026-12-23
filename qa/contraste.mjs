@@ -13,7 +13,7 @@ if (!light || !dark) {
 }
 
 const surfaces = ['fundo', 'superficie', 'metal', 'metal-luz'];
-// Texto pede 4,5; contorno de controle, foco e nível do balde pedem 3.
+// Texto pede 4,5; contorno de controle, foco e nível do blobyard pedem 3.
 const pairs = [
   ...['texto', 'texto-suave'].flatMap((ink) => surfaces.map((paper) => [ink, paper, 4.5])),
   ...['cobre', 'ok', 'perigo', 'aviso'].flatMap((ink) => ['fundo', 'superficie'].map((paper) => [ink, paper, 4.5])),

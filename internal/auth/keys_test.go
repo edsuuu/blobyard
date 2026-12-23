@@ -7,7 +7,7 @@ import (
 
 func newAuth(t *testing.T) *Auth {
 	t.Helper()
-	root, err := NewRoot("BALDETESTE", "balde-teste-segredo")
+	root, err := NewRoot("BLOBYARDTESTE", "blobyard-teste-segredo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func createKey(t *testing.T, keys *Auth, buckets []string, mode Mode) Key {
 func TestAuthorize(t *testing.T) {
 	keys := newAuth(t)
 	accessKeys := map[string]string{
-		"root": "BALDETESTE",
+		"root": "BLOBYARDTESTE",
 		"rw":   createKey(t, keys, []string{"foto", "video"}, Write).AccessKey,
 		"ro":   createKey(t, keys, []string{"foto"}, Read).AccessKey,
 		"none": "OUTRA",
@@ -100,10 +100,10 @@ func TestCreateRefusesKeyWithoutScope(t *testing.T) {
 func TestDamagedIndexIsNotAnUnknownKey(t *testing.T) {
 	keys := newAuth(t)
 	keys.index.Close()
-	if _, err := keys.Secret("BALDEX"); err == nil || errors.Is(err, ErrUnknownKey) {
+	if _, err := keys.Secret("BLOBYARDX"); err == nil || errors.Is(err, ErrUnknownKey) {
 		t.Errorf("Secret: %v", err)
 	}
-	if err := keys.Authorize("BALDEX", "foto", Read); err == nil || errors.Is(err, ErrDenied) {
+	if err := keys.Authorize("BLOBYARDX", "foto", Read); err == nil || errors.Is(err, ErrDenied) {
 		t.Errorf("Authorize: %v", err)
 	}
 }

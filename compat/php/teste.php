@@ -90,7 +90,7 @@ final class Matrix
     public function curl(array $arguments): array
     {
         $command = ['curl', '--silent', '--show-error', '--path-as-is', '--write-out', "\n%{http_code}"];
-        $certificate = (string) getenv('BALDE_CA');
+        $certificate = (string) getenv('BLOBYARD_CA');
         if ($certificate !== '') {
             array_push($command, '--cacert', $certificate);
         }
@@ -105,13 +105,13 @@ final class Matrix
 }
 
 $matrix = new Matrix();
-$style = (string) getenv('BALDE_STYLE');
-$certificate = (string) getenv('BALDE_CA');
+$style = (string) getenv('BLOBYARD_STYLE');
+$certificate = (string) getenv('BLOBYARD_CA');
 
 // connect guarda o host de cada requisição: é o que prova o estilo de endereço usado.
 $connect = function (array $options = []) use ($matrix, $style, $certificate): S3Client {
     $connected = new S3Client($options + [
-        'endpoint' => (string) getenv('BALDE_ENDPOINT'),
+        'endpoint' => (string) getenv('BLOBYARD_ENDPOINT'),
         'region' => 'us-east-1',
         'use_path_style_endpoint' => $style === 'path',
         'http' => ['verify' => $certificate === '' ? true : $certificate],
@@ -154,7 +154,7 @@ $matrix->check('ListBuckets', function () use ($matrix, $client): void {
     $matrix->same(count($client->listBuckets()['Buckets']), 2);
 });
 $matrix->check('GetBucketLocation', function () use ($matrix, $client, $source): void {
-    // O balde responde vazio, como a AWS em us-east-1; o SDK PHP troca pelo nome da região.
+    // O blobyard responde vazio, como a AWS em us-east-1; o SDK PHP troca pelo nome da região.
     $matrix->same($client->getBucketLocation(['Bucket' => $source])['LocationConstraint'], 'us-east-1');
 });
 $matrix->check('GetBucketAcl', function () use ($matrix, $client, $source): void {

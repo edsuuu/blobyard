@@ -1,10 +1,10 @@
-# balde: objetivo
+# blobyard: objetivo
 
 ## Para quem é
 
 Pessoa ou time pequeno que guarda os próprios arquivos em um servidor só (VPS, homelab, servidor da empresa) e fala S3: backup, upload de aplicação (Laravel, Node, Go), artefato de build. É o caso em que hoje se usaria o MinIO em um nó.
 
-Não é para quem precisa de alta disponibilidade, vários nós ou redundância entre discos. Para isso, veja "Onde o balde fica".
+Não é para quem precisa de alta disponibilidade, vários nós ou redundância entre discos. Para isso, veja "Onde o blobyard fica".
 
 ## O que a pessoa consegue
 
@@ -13,7 +13,7 @@ Não é para quem precisa de alta disponibilidade, vários nós ou redundância 
 3. Abre um console web para criar bucket, enviar, baixar, ver versões, gerar link assinado, criar chaves e ver a saúde do disco.
 4. Confia no que foi confirmado: resposta 200 em escrita significa dado no disco, e byte corrompido é detectado e nunca entregue como bom.
 
-## Onde o balde fica
+## Onde o blobyard fica
 
 Conferido em 2026-12-22 nas páginas dos próprios projetos. Nenhum deles foi executado por nós; a tabela repete o que cada um publica.
 
@@ -29,14 +29,14 @@ Conferido em 2026-12-22 nas páginas dos próprios projetos. Nenhum deles foi ex
 
 A LWN (artigo acima) registra a linha do tempo do MinIO: modo de manutenção em dezembro de 2025 e arquivamento em 2026.
 
-O que o balde se propõe, e que tem de ser provado pelos critérios abaixo, não por comparação:
+O que o blobyard se propõe, e que tem de ser provado pelos critérios abaixo, não por comparação:
 
 - Um binário Go, Apache-2.0, um nó, um disco.
 - Compatibilidade demonstrada: matriz operação por cliente oficial da AWS, gerada pela suíte e publicada.
 - Durabilidade explicada e testada: ordem de fsync, escrita atômica, simulação de queda em cada passo.
 - Integridade conferida em toda leitura, bloco a bloco.
 
-O que o balde não tem e os outros têm: redundância (erasure coding, réplica), cluster, políticas IAM, lifecycle, criptografia no servidor. Quem precisa disso deve usar uma das opções da tabela. Não afirmamos que o balde é mais rápido, mais seguro ou mais maduro que nenhuma delas.
+O que o blobyard não tem e os outros têm: redundância (erasure coding, réplica), cluster, políticas IAM, lifecycle, criptografia no servidor. Quem precisa disso deve usar uma das opções da tabela. Não afirmamos que o blobyard é mais rápido, mais seguro ou mais maduro que nenhuma delas.
 
 ## Critérios de aceite
 
@@ -44,7 +44,7 @@ Cada um é conferido por comando, com a saída registrada em `docs/validacao.md`
 
 **Instalação**
 
-1. `go build ./cmd/balde` gera um binário único cuja única dependência de produção é `go.etcd.io/bbolt`. `balde serve --data DIR` sobe com `BALDE_ROOT_ACCESS_KEY` e `BALDE_ROOT_SECRET_KEY`; sem elas, ou com segredo menor que 16 caracteres, sai com código diferente de zero e mensagem que diz o que falta. Não existe credencial padrão. O balde só inicializa pasta inexistente ou vazia (tolera `lost+found` e `.DS_Store`): em pasta com outro conteúdo e sem `FORMAT`, ou com `FORMAT` e sem `index.db`, sai com erro claro sem criar, alterar nem apagar nada. Um segundo processo na mesma pasta sai em até 2 segundos com "pasta de dados em uso".
+1. `go build ./cmd/blobyard` gera um binário único cuja única dependência de produção é `go.etcd.io/bbolt`. `blobyard serve --data DIR` sobe com `BLOBYARD_ROOT_ACCESS_KEY` e `BLOBYARD_ROOT_SECRET_KEY`; sem elas, ou com segredo menor que 16 caracteres, sai com código diferente de zero e mensagem que diz o que falta. Não existe credencial padrão. O blobyard só inicializa pasta inexistente ou vazia (tolera `lost+found` e `.DS_Store`): em pasta com outro conteúdo e sem `FORMAT`, ou com `FORMAT` e sem `index.db`, sai com erro claro sem criar, alterar nem apagar nada. Um segundo processo na mesma pasta sai em até 2 segundos com "pasta de dados em uso".
 2. Seguindo só o README, em pasta vazia, a pessoa cria um bucket, envia e baixa um arquivo com o AWS CLI e o arquivo volta idêntico.
 
 **Autenticação**

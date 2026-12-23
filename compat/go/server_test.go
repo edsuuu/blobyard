@@ -1,4 +1,4 @@
-// Package compat exercita o binário do balde como os clientes o veem.
+// Package compat exercita o binário do blobyard como os clientes o veem.
 package compat
 
 import (
@@ -36,8 +36,8 @@ import (
 )
 
 const (
-	accessKey = "BALDETESTE"
-	secretKey = "balde-teste-segredo"
+	accessKey = "BLOBYARDTESTE"
+	secretKey = "blobyard-teste-segredo"
 	region    = "us-east-1"
 
 	firstPort = 4160
@@ -49,7 +49,7 @@ const (
 
 var binary string
 
-// TestMain compila o binário de agora, para nenhum teste passar com um antigo. BALDE_BIN troca
+// TestMain compila o binário de agora, para nenhum teste passar com um antigo. BLOBYARD_BIN troca
 // por um pronto. A configuração AWS de quem roda nunca é lida.
 func TestMain(m *testing.M) {
 	for name, value := range map[string]string{
@@ -68,7 +68,7 @@ func TestMain(m *testing.M) {
 }
 
 func runTests(m *testing.M) int {
-	binary = os.Getenv("BALDE_BIN")
+	binary = os.Getenv("BLOBYARD_BIN")
 	if binary != "" {
 		return m.Run()
 	}
@@ -76,16 +76,16 @@ func runTests(m *testing.M) int {
 	if _, err := os.Stat(base); err != nil {
 		base = os.TempDir()
 	}
-	folder, err := os.MkdirTemp(base, "balde-")
+	folder, err := os.MkdirTemp(base, "blobyard-")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer os.RemoveAll(folder)
-	binary = filepath.Join(folder, "balde")
-	build := exec.Command("go", "build", "-o", binary, "./cmd/balde")
+	binary = filepath.Join(folder, "blobyard")
+	build := exec.Command("go", "build", "-o", binary, "./cmd/blobyard")
 	build.Dir = "../.."
 	if output, err := build.CombinedOutput(); err != nil {
-		log.Printf("compilar o balde: %v\n%s", err, output)
+		log.Printf("compilar o blobyard: %v\n%s", err, output)
 		return 1
 	}
 	return m.Run()
@@ -185,7 +185,7 @@ func (s *Server) launch(port, consolePort int) error {
 	s.process.Env = serverEnvironment()
 	s.process.Stderr = s.log
 	if err := s.process.Start(); err != nil {
-		return fmt.Errorf("iniciar o balde: %w", err)
+		return fmt.Errorf("iniciar o blobyard: %w", err)
 	}
 	s.exited = make(chan struct{})
 	go func(process *exec.Cmd, exited chan struct{}) {
@@ -200,10 +200,10 @@ func (s *Server) launch(port, consolePort int) error {
 		if strings.Contains(s.log.String(), "address already in use") {
 			return errPortInUse
 		}
-		return fmt.Errorf("o balde saiu antes de atender:\n%s", s.log)
+		return fmt.Errorf("o blobyard saiu antes de atender:\n%s", s.log)
 	case <-time.After(startTimeout):
 		s.Kill()
-		return fmt.Errorf("o balde não atendeu em %v:\n%s", startTimeout, s.log)
+		return fmt.Errorf("o blobyard não atendeu em %v:\n%s", startTimeout, s.log)
 	}
 }
 
@@ -216,10 +216,10 @@ func (s *Server) Stop() {
 	select {
 	case <-s.exited:
 	case <-time.After(stopTimeout):
-		s.t.Fatalf("o balde não encerrou em %v", stopTimeout)
+		s.t.Fatalf("o blobyard não encerrou em %v", stopTimeout)
 	}
 	if code := s.process.ProcessState.ExitCode(); code != 0 {
-		s.t.Fatalf("o balde saiu com %d:\n%s", code, s.log)
+		s.t.Fatalf("o blobyard saiu com %d:\n%s", code, s.log)
 	}
 }
 
@@ -279,11 +279,11 @@ func (s *Server) Client(change ...func(*s3.Options)) *s3.Client {
 }
 
 func serverEnvironment() []string {
-	return append(os.Environ(), "BALDE_ROOT_ACCESS_KEY="+accessKey, "BALDE_ROOT_SECRET_KEY="+secretKey)
+	return append(os.Environ(), "BLOBYARD_ROOT_ACCESS_KEY="+accessKey, "BLOBYARD_ROOT_SECRET_KEY="+secretKey)
 }
 
-// runBalde serve aos casos em que o processo tem de sair sozinho.
-func runBalde(t *testing.T, environment []string, arguments ...string) (output string, err error) {
+// runBlobyard serve aos casos em que o processo tem de sair sozinho.
+func runBlobyard(t *testing.T, environment []string, arguments ...string) (output string, err error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -291,7 +291,7 @@ func runBalde(t *testing.T, environment []string, arguments ...string) (output s
 	command.Env = environment
 	raw, err := command.CombinedOutput()
 	if ctx.Err() != nil {
-		t.Fatalf("o balde não saiu sozinho:\n%s", raw)
+		t.Fatalf("o blobyard não saiu sozinho:\n%s", raw)
 	}
 	return string(raw), err
 }
@@ -334,7 +334,7 @@ func newCertificate(t *testing.T) (certificatePath, keyPath string, pool *x509.C
 	}
 	template := &x509.Certificate{
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "balde teste"},
+		Subject:               pkix.Name{CommonName: "blobyard teste"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(24 * time.Hour),
 		IsCA:                  true,

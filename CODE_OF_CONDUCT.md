@@ -8,4 +8,4 @@ Não se aceita: assédio, ofensa, discriminação, exposição de dados de outra
 
 Quem mantém o projeto pode editar ou remover comentários e bloquear participantes.
 
-Para relatar um caso em privado, use o [relato privado de vulnerabilidade do GitHub](https://github.com/edsuuu/balde/security/advisories/new) e comece o título com "Conduta:". O relato só é visto por quem mantém o repositório.
+Para relatar um caso em privado, use o [relato privado de vulnerabilidade do GitHub](https://github.com/edsuuu/blobyard/security/advisories/new) e comece o título com "Conduta:". O relato só é visto por quem mantém o repositório.

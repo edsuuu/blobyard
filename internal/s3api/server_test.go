@@ -15,15 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
-	testAccessKey = "BALDETESTE"
-	testSecret    = "balde-teste-segredo"
+	testAccessKey = "BLOBYARDTESTE"
+	testSecret    = "blobyard-teste-segredo"
 	testRegion    = "us-east-1"
-	testDomain    = "s3.balde.test"
+	testDomain    = "s3.blobyard.test"
 )
 
 type testServer struct {

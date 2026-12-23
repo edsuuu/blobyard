@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 type Key = index.Key
@@ -23,7 +23,7 @@ func (a *Auth) Create(buckets []string, mode Mode) (Key, error) {
 		}
 	}
 	key := Key{
-		AccessKey: "BALDE" + rand.Text()[:15],
+		AccessKey: "BLOBYARD" + rand.Text()[:12],
 		Secret:    rand.Text() + rand.Text(),
 		Buckets:   buckets,
 		ReadOnly:  mode == Read,

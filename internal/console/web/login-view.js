@@ -26,13 +26,13 @@ export class LoginView {
         }
       },
     },
-    Ui.element('h1', {}, Ui.element('img', { src: 'favicon.svg', alt: '', width: 48, height: 48 }), 'balde'),
-    Ui.element('p', { class: 'suave' }, 'Console deste servidor. Entre com a chave raiz, a mesma de BALDE_ROOT_ACCESS_KEY.'),
+    Ui.element('h1', {}, Ui.element('img', { src: 'favicon.svg', alt: '', width: 48, height: 48 }), 'blobyard'),
+    Ui.element('p', { class: 'suave' }, 'Console deste servidor. Entre com a chave raiz, a mesma de BLOBYARD_ROOT_ACCESS_KEY.'),
     Ui.field('Chave de acesso', accessKey),
     Ui.field('Segredo', secretKey),
     error,
     submit);
-    document.title = 'Entrar · balde';
+    document.title = 'Entrar · blobyard';
     root.replaceChildren(Ui.element('main', { class: 'entry plate' }, form));
     accessKey.focus();
   }

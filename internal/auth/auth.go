@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 const minSecretLength = 16
@@ -23,10 +23,10 @@ type Root struct {
 // NewRoot não aceita padrão: quem não define a chave raiz não sobe o servidor.
 func NewRoot(accessKey, secret string) (Root, error) {
 	if accessKey == "" {
-		return Root{}, errors.New("defina BALDE_ROOT_ACCESS_KEY com a chave de acesso raiz")
+		return Root{}, errors.New("defina BLOBYARD_ROOT_ACCESS_KEY com a chave de acesso raiz")
 	}
 	if len(secret) < minSecretLength {
-		return Root{}, fmt.Errorf("defina BALDE_ROOT_SECRET_KEY com %d caracteres ou mais", minSecretLength)
+		return Root{}, fmt.Errorf("defina BLOBYARD_ROOT_SECRET_KEY com %d caracteres ou mais", minSecretLength)
 	}
 	return Root{accessKey: accessKey, secret: secret}, nil
 }

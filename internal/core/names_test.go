@@ -7,7 +7,7 @@ import (
 )
 
 func TestValidateBucketName(t *testing.T) {
-	valid := []string{"abc", "meu-balde.2026", "0a0", strings.Repeat("a", 63)}
+	valid := []string{"abc", "meu-bucket.2026", "0a0", strings.Repeat("a", 63)}
 	for _, name := range valid {
 		if err := ValidateBucketName(name); err != nil {
 			t.Errorf("ValidateBucketName(%q) = %v, want nil", name, err)

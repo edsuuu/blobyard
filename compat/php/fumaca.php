@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Primeiro contato do AWS SDK for PHP v3 com o balde. Quem roda é compat/go/fumaca_test.go.
+// Primeiro contato do AWS SDK for PHP v3 com o blobyard. Quem roda é compat/go/fumaca_test.go.
 
 use Aws\S3\S3Client;
 
@@ -16,9 +16,9 @@ function check(bool $passed, string $message): void
     }
 }
 
-$certificate = (string) getenv('BALDE_CA');
+$certificate = (string) getenv('BLOBYARD_CA');
 $client = new S3Client([
-    'endpoint' => (string) getenv('BALDE_ENDPOINT'),
+    'endpoint' => (string) getenv('BLOBYARD_ENDPOINT'),
     'region' => 'us-east-1',
     'use_path_style_endpoint' => true,
     'http' => ['verify' => $certificate === '' ? true : $certificate],

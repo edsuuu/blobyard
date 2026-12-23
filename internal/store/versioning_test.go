@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 	"go.etcd.io/bbolt"
 )
 
@@ -19,7 +19,7 @@ func TestDeleteManyKeepsGoingPastADamagedRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	changeIndex(t, folder, func(tx *bbolt.Tx) error {
-		objects := tx.Bucket([]byte("o/balde"))
+		objects := tx.Bucket([]byte("o/bucket"))
 		name, raw := objects.Cursor().First()
 		raw = slices.Clone(raw)
 		raw[1] ^= 1
@@ -27,7 +27,7 @@ func TestDeleteManyKeepsGoingPastADamagedRecord(t *testing.T) {
 	})
 	opened = openStore(t, folder)
 
-	deletions, err := opened.DeleteMany("balde", []Target{{Key: "a"}, {Key: "b"}})
+	deletions, err := opened.DeleteMany("bucket", []Target{{Key: "a"}, {Key: "b"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,16 +43,16 @@ func TestDeleteManyKeepsGoingPastADamagedRecord(t *testing.T) {
 func TestListVersionsAfterADeletedMarker(t *testing.T) {
 	opened, _ := openWithBucket(t)
 	null := put(t, opened, "k", []byte("sem versionamento"))
-	if err := opened.SetVersioning("balde", core.VersioningEnabled); err != nil {
+	if err := opened.SetVersioning("bucket", core.VersioningEnabled); err != nil {
 		t.Fatal(err)
 	}
 	newer := put(t, opened, "k", []byte("com versão"))
-	if _, err := opened.Delete("balde", "k", nullVersion); err != nil {
+	if _, err := opened.Delete("bucket", "k", nullVersion); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, marker := range []string{nullVersion, null.Position()} {
-		listing, err := opened.ListVersions("balde", core.Query{After: "k", Limit: 10}, marker)
+		listing, err := opened.ListVersions("bucket", core.Query{After: "k", Limit: 10}, marker)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -62,7 +62,7 @@ func TestListVersionsAfterADeletedMarker(t *testing.T) {
 			t.Errorf("marcador %q: %+v", marker, listing.Entries)
 		}
 	}
-	if _, err := opened.ListVersions("balde", core.Query{After: "k", Limit: 10}, "outra"); !errors.Is(err, ErrNoSuchVersion) {
+	if _, err := opened.ListVersions("bucket", core.Query{After: "k", Limit: 10}, "outra"); !errors.Is(err, ErrNoSuchVersion) {
 		t.Errorf("marcador inválido: %v", err)
 	}
 }

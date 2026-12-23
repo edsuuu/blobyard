@@ -22,8 +22,8 @@ func smoke(t *testing.T, installed, hint, program, script string) {
 			defer cancel()
 			command := exec.CommandContext(ctx, program, filepath.Join("..", script))
 			command.Env = append(os.Environ(),
-				"BALDE_ENDPOINT="+server.Endpoint,
-				"BALDE_CA="+server.CA,
+				"BLOBYARD_ENDPOINT="+server.Endpoint,
+				"BLOBYARD_CA="+server.CA,
 				"NODE_EXTRA_CA_CERTS="+server.CA,
 				"AWS_ACCESS_KEY_ID="+accessKey,
 				"AWS_SECRET_ACCESS_KEY="+secretKey,

@@ -69,8 +69,8 @@ func TestLastScrub(t *testing.T) {
 
 func TestSetCorrupt(t *testing.T) {
 	opened := openIndex(t)
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) })
-	object := addVersion(t, opened, "balde", "k", Segment{ID: "aa", Size: 1})
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) })
+	object := addVersion(t, opened, "bucket", "k", Segment{ID: "aa", Size: 1})
 	mark := func(object Object, isCorrupt, want bool) {
 		t.Helper()
 		update(t, opened, func(tx *Tx) error {
@@ -82,11 +82,11 @@ func TestSetCorrupt(t *testing.T) {
 	}
 
 	mark(object, true, true)
-	if keys := corruptedKeys(t, opened); !slices.Equal(keys, []string{"balde/k"}) {
+	if keys := corruptedKeys(t, opened); !slices.Equal(keys, []string{"bucket/k"}) {
 		t.Errorf("marked = %q", keys)
 	}
 	view(t, opened, func(tx *Tx) error {
-		latest, err := tx.Latest("balde", "k")
+		latest, err := tx.Latest("bucket", "k")
 		if err != nil || !latest.Corrupt || !slices.Equal(latest.Segments, object.Version.Segments) {
 			t.Errorf("latest = %+v, %v", latest, err)
 		}
@@ -98,7 +98,7 @@ func TestSetCorrupt(t *testing.T) {
 	}
 
 	mark(object, true, true)
-	update(t, opened, func(tx *Tx) error { return tx.DeleteVersion("balde", "k", object.Version) })
+	update(t, opened, func(tx *Tx) error { return tx.DeleteVersion("bucket", "k", object.Version) })
 	if keys := corruptedKeys(t, opened); len(keys) != 0 {
 		t.Errorf("mark survived the version: %q", keys)
 	}
@@ -107,18 +107,18 @@ func TestSetCorrupt(t *testing.T) {
 
 func TestRecreatedBucketReusesTheSequenceButNotTheMark(t *testing.T) {
 	opened := openIndex(t)
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) })
-	old := addVersion(t, opened, "balde", "k", Segment{ID: "aa", Size: 1})
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) })
+	old := addVersion(t, opened, "bucket", "k", Segment{ID: "aa", Size: 1})
 	update(t, opened, func(tx *Tx) error {
-		return errors.Join(tx.DeleteVersion("balde", "k", old.Version), tx.DeleteBucket("balde"))
+		return errors.Join(tx.DeleteVersion("bucket", "k", old.Version), tx.DeleteBucket("bucket"))
 	})
 	update(t, opened, func(tx *Tx) error {
 		if exists, err := tx.SetCorrupt(old, true); err != nil || exists {
 			t.Errorf("without the bucket: %v, %v", exists, err)
 		}
-		return tx.CreateBucket("balde", time.Now())
+		return tx.CreateBucket("bucket", time.Now())
 	})
-	recreated := addVersion(t, opened, "balde", "k", Segment{ID: "bb", Size: 1})
+	recreated := addVersion(t, opened, "bucket", "k", Segment{ID: "bb", Size: 1})
 	if recreated.Version.Sequence != old.Version.Sequence {
 		t.Fatalf("sequence = %d, want %d: the test proves nothing", recreated.Version.Sequence, old.Version.Sequence)
 	}
@@ -168,15 +168,15 @@ func TestVersionsAfterVisitsEverythingOnce(t *testing.T) {
 
 func TestReferences(t *testing.T) {
 	opened := openIndex(t)
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) })
-	object := addVersion(t, opened, "balde", "k", Segment{ID: "aa"}, Segment{ID: "bb"})
-	addVersion(t, opened, "balde", "marker")
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) })
+	object := addVersion(t, opened, "bucket", "k", Segment{ID: "aa"}, Segment{ID: "bb"})
+	addVersion(t, opened, "bucket", "marker")
 	update(t, opened, func(tx *Tx) error {
 		raw, err := encode(map[string]any{"etag": "x", "segs": []Segment{{ID: "cc"}}})
 		if err != nil {
 			return err
 		}
-		return tx.bolt.Bucket(uploadsName("balde")).Put([]byte("upload\x001"), raw)
+		return tx.bolt.Bucket(uploadsName("bucket")).Put([]byte("upload\x001"), raw)
 	})
 
 	found := []string{}

@@ -36,7 +36,7 @@ class App {
       Ui.element('a', { class: 'skip', href: '#content', onclick: (event) => this.skip(event) }, 'Pular para o conteúdo'),
       Ui.element('div', { class: 'shell' },
         Ui.element('header', { class: 'rail plate' },
-          Ui.element('a', { class: 'brand', href: '#/' }, Ui.element('img', { src: 'favicon.svg', alt: '', width: 28, height: 28 }), 'balde'),
+          Ui.element('a', { class: 'brand', href: '#/' }, Ui.element('img', { src: 'favicon.svg', alt: '', width: 28, height: 28 }), 'blobyard'),
           Ui.element('nav', { 'aria-label': 'Seções' }, this.links),
           Ui.element('div', { class: 'rail-foot' },
             this.meter,
@@ -127,7 +127,7 @@ class App {
       return;
     }
     this.content.replaceChildren(...nodes.filter(Boolean));
-    document.title = `${this.content.querySelector('h1')?.textContent ?? 'Console'} · balde`;
+    document.title = `${this.content.querySelector('h1')?.textContent ?? 'Console'} · blobyard`;
     this.measure();
   }
 

@@ -76,7 +76,7 @@ func TestOpenInitializes(t *testing.T) {
 			}
 
 			format, err := os.ReadFile(filepath.Join(folder, "FORMAT"))
-			if err != nil || string(format) != "balde 1\n" {
+			if err != nil || string(format) != "blobyard 1\n" {
 				t.Errorf("FORMAT = %q, %v", format, err)
 			}
 			info, err := os.Stat(folder)
@@ -123,7 +123,7 @@ func TestOpenRefusesWithoutTouchingAnything(t *testing.T) {
 		}},
 		{name: "future format", message: "FORMAT", prepare: func(t *testing.T, folder string) {
 			initialized(t, folder)
-			writeFile(t, filepath.Join(folder, "FORMAT"), "balde 2\n")
+			writeFile(t, filepath.Join(folder, "FORMAT"), "blobyard 2\n")
 		}},
 		{name: "format is gone", message: "index.db", prepare: func(t *testing.T, folder string) {
 			initialized(t, folder)

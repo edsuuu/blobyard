@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Falha de segurança
-    url: https://github.com/edsuuu/balde/security/advisories/new
+    url: https://github.com/edsuuu/blobyard/security/advisories/new
     about: Relate em privado, nunca em issue pública.

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/sigv4"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/sigv4"
 )
 
 const quickCRC32 = "y/Q5Jg=="
@@ -79,7 +79,7 @@ func replaceIn(old, replacement string) func(string) string {
 
 func TestChunkedBodies(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
+	server.createBucket("bucket")
 	puts := map[string]chunkedPut{
 		"unsigned with trailer": {mode: sigv4.ChunkedUnsignedTrailer, trailer: "x-amz-checksum-crc32:" + quickCRC32},
 		"signed":                {mode: sigv4.ChunkedSigned},
@@ -88,7 +88,7 @@ func TestChunkedBodies(t *testing.T) {
 	}
 	for name, put := range puts {
 		t.Run(name, func(t *testing.T) {
-			target := "/balde/" + url.PathEscape(name)
+			target := "/bucket/" + url.PathEscape(name)
 			answer := server.send(put.request(target))
 			answer.wantStatus(t, http.StatusOK)
 			if got := answer.header.Get("X-Amz-Checksum-Crc32"); name != "signed" && got != quickCRC32 {
@@ -104,7 +104,7 @@ func TestChunkedBodies(t *testing.T) {
 
 func TestDamagedChunkedBodyCreatesNothing(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
+	server.createBucket("bucket")
 	good := "x-amz-checksum-crc32:" + quickCRC32
 	unsigned := func(damage func(string) string) chunkedPut {
 		return chunkedPut{mode: sigv4.ChunkedUnsignedTrailer, trailer: good, damage: damage}
@@ -141,26 +141,26 @@ func TestDamagedChunkedBodyCreatesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			server.send(tt.put.request("/balde/k")).wantError(t, tt.want)
-			server.send(testRequest{method: "HEAD", target: "/balde/k"}).wantStatus(t, http.StatusNotFound)
+			server.send(tt.put.request("/bucket/k")).wantError(t, tt.want)
+			server.send(testRequest{method: "HEAD", target: "/bucket/k"}).wantStatus(t, http.StatusNotFound)
 		})
 	}
-	server.send(testRequest{method: "DELETE", target: "/balde"}).wantStatus(t, http.StatusNoContent)
+	server.send(testRequest{method: "DELETE", target: "/bucket"}).wantStatus(t, http.StatusNoContent)
 }
 
 func TestUnknownChecksumIsNotIgnored(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
-	server.send(testRequest{method: "PUT", target: "/balde/k", body: "x", headers: map[string]string{"X-Amz-Checksum-Sha512": "AAAA"}}).
+	server.createBucket("bucket")
+	server.send(testRequest{method: "PUT", target: "/bucket/k", body: "x", headers: map[string]string{"X-Amz-Checksum-Sha512": "AAAA"}}).
 		wantError(t, errNotImplemented)
-	server.send(testRequest{method: "PUT", target: "/balde/k", body: "x", headers: map[string]string{"X-Amz-Trailer": "x-amz-checksum-crc32"}}).
+	server.send(testRequest{method: "PUT", target: "/bucket/k", body: "x", headers: map[string]string{"X-Amz-Trailer": "x-amz-checksum-crc32"}}).
 		wantError(t, errIncompleteBody)
-	server.send(testRequest{method: "HEAD", target: "/balde/k"}).wantStatus(t, http.StatusNotFound)
+	server.send(testRequest{method: "HEAD", target: "/bucket/k"}).wantStatus(t, http.StatusNotFound)
 }
 
 func TestContentEncodingLosesOnlyAWSChunked(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
+	server.createBucket("bucket")
 	tests := map[string]string{
 		"aws-chunked":            "",
 		"aws-chunked, gzip":      "gzip",
@@ -172,8 +172,8 @@ func TestContentEncodingLosesOnlyAWSChunked(t *testing.T) {
 	}
 	for sent, want := range tests {
 		put := chunkedPut{mode: sigv4.ChunkedSigned, headers: map[string]string{"Content-Encoding": sent}}
-		server.send(put.request("/balde/k")).wantStatus(t, http.StatusOK)
-		answer := server.send(testRequest{method: "HEAD", target: "/balde/k"})
+		server.send(put.request("/bucket/k")).wantStatus(t, http.StatusOK)
+		answer := server.send(testRequest{method: "HEAD", target: "/bucket/k"})
 		answer.wantStatus(t, http.StatusOK)
 		if got := strings.Join(answer.header.Values("Content-Encoding"), "|"); got != want {
 			t.Errorf("%q came back as %q, want %q", sent, got, want)
@@ -210,33 +210,33 @@ func (s *testServer) presigned(method, path, query, body string, now time.Time, 
 
 func TestPresignedURL(t *testing.T) {
 	server := newTestServer(t)
-	server.createBucket("balde")
+	server.createBucket("bucket")
 	now := time.Now()
 
 	// É a query que o SDK JS põe em toda URL de PUT: o checksum é o de um corpo vazio.
 	hoisted := "x-amz-checksum-crc32=AAAAAA%3D%3D&x-amz-sdk-checksum-algorithm=CRC32&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&x-id=PutObject"
-	answer := server.presigned("PUT", "/balde/com espaço +%", hoisted, quickText, now, nil)
+	answer := server.presigned("PUT", "/bucket/com espaço +%", hoisted, quickText, now, nil)
 	answer.wantStatus(t, http.StatusOK)
 	if got := answer.header.Get("X-Amz-Checksum-Crc32"); got != "" {
 		t.Errorf("checksum from the query was stored: %q", got)
 	}
-	answer = server.presigned("GET", "/balde/com espaço +%", "", "", now, nil)
+	answer = server.presigned("GET", "/bucket/com espaço +%", "", "", now, nil)
 	answer.wantStatus(t, http.StatusOK)
 	if answer.body != quickText {
 		t.Errorf("body = %q", answer.body)
 	}
 
-	server.presigned("PUT", "/balde/k", "", "x", now.Add(-2*time.Hour), nil).wantError(t, errAccessDenied)
-	server.presigned("PUT", "/balde/k", "", "x", now, replaceIn("/balde/k", "/balde/j")).wantError(t, errSignatureDoesNotMatch)
-	server.presigned("PUT", "/balde/k", "", "x", now, replaceIn("Expires=3600", "Expires=691200")).wantError(t, errAuthorizationQueryParametersError)
-	server.presigned("PUT", "/balde/k", "", "x", now, replaceIn(testAccessKey, "OUTRACHAVE")).wantError(t, errInvalidAccessKeyID)
-	server.presigned("PUT", "/balde/k", "", "x", now, replaceIn("X-Amz-Algorithm=AWS4-HMAC-SHA256", "AWSAccessKeyId=x")).
+	server.presigned("PUT", "/bucket/k", "", "x", now.Add(-2*time.Hour), nil).wantError(t, errAccessDenied)
+	server.presigned("PUT", "/bucket/k", "", "x", now, replaceIn("/bucket/k", "/bucket/j")).wantError(t, errSignatureDoesNotMatch)
+	server.presigned("PUT", "/bucket/k", "", "x", now, replaceIn("Expires=3600", "Expires=691200")).wantError(t, errAuthorizationQueryParametersError)
+	server.presigned("PUT", "/bucket/k", "", "x", now, replaceIn(testAccessKey, "OUTRACHAVE")).wantError(t, errInvalidAccessKeyID)
+	server.presigned("PUT", "/bucket/k", "", "x", now, replaceIn("X-Amz-Algorithm=AWS4-HMAC-SHA256", "AWSAccessKeyId=x")).
 		wantError(t, errAuthorizationQueryParametersError)
 	// Tratada como PUT comum, esta URL gravaria um objeto vazio no lugar da cópia.
-	server.presigned("PUT", "/balde/k", "x-amz-copy-source=%2Fbalde%2Foutro", "", now, nil).wantError(t, errNotImplemented)
-	server.presigned("PUT", "/balde/k", "x-amz-meta-dono=x", "x", now, nil).wantError(t, errNotImplemented)
-	server.send(testRequest{method: "HEAD", target: "/balde/k"}).wantStatus(t, http.StatusNotFound)
-	server.send(testRequest{method: "HEAD", target: "/balde/j"}).wantStatus(t, http.StatusNotFound)
+	server.presigned("PUT", "/bucket/k", "x-amz-copy-source=%2Fbucket%2Foutro", "", now, nil).wantError(t, errNotImplemented)
+	server.presigned("PUT", "/bucket/k", "x-amz-meta-dono=x", "x", now, nil).wantError(t, errNotImplemented)
+	server.send(testRequest{method: "HEAD", target: "/bucket/k"}).wantStatus(t, http.StatusNotFound)
+	server.send(testRequest{method: "HEAD", target: "/bucket/j"}).wantStatus(t, http.StatusNotFound)
 }
 
 func TestScopedKeys(t *testing.T) {

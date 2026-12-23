@@ -3,7 +3,7 @@ package store
 import (
 	"log/slog"
 
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 // MarkCorrupt marca a versão danificada. exists é falso se ela já saiu do índice: a leitura

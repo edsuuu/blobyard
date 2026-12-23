@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Prepara o AWS CLI travado e sobe o balde para os scripts desta pasta. Uso: source env.sh
-# AWS_BIN troca o AWS CLI; BALDE_BIN troca o binário do balde.
+# Prepara o AWS CLI travado e sobe o blobyard para os scripts desta pasta. Uso: source env.sh
+# AWS_BIN troca o AWS CLI; BLOBYARD_BIN troca o binário do blobyard.
 set -euo pipefail
 
 cli_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-balde_bin="${BALDE_BIN:-$cli_dir/../../bin/balde}"
+blobyard_bin="${BLOBYARD_BIN:-$cli_dir/../../bin/blobyard}"
 # Compila o de agora, para nenhum script passar com um binário antigo.
-if [ -z "${BALDE_BIN:-}" ]; then
+if [ -z "${BLOBYARD_BIN:-}" ]; then
   make --silent -C "$cli_dir/../.." build
 fi
 
@@ -44,7 +44,7 @@ fi
 
 temporary_base=/private/tmp
 [ -d "$temporary_base" ] || temporary_base=/tmp
-work_dir="$(mktemp -d "$temporary_base/balde-XXXXXX")"
+work_dir="$(mktemp -d "$temporary_base/blobyard-XXXXXX")"
 server_pid=""
 
 # finish mostra o log quando o script falha e apaga só o que este script criou.
@@ -62,10 +62,10 @@ finish() {
 }
 trap finish EXIT
 
-export BALDE_ROOT_ACCESS_KEY=BALDETESTE
-export BALDE_ROOT_SECRET_KEY=balde-teste-segredo
-export AWS_ACCESS_KEY_ID="$BALDE_ROOT_ACCESS_KEY"
-export AWS_SECRET_ACCESS_KEY="$BALDE_ROOT_SECRET_KEY"
+export BLOBYARD_ROOT_ACCESS_KEY=BLOBYARDTESTE
+export BLOBYARD_ROOT_SECRET_KEY=blobyard-teste-segredo
+export AWS_ACCESS_KEY_ID="$BLOBYARD_ROOT_ACCESS_KEY"
+export AWS_SECRET_ACCESS_KEY="$BLOBYARD_ROOT_SECRET_KEY"
 export AWS_DEFAULT_REGION=us-east-1
 export AWS_CONFIG_FILE=/dev/null
 export AWS_SHARED_CREDENTIALS_FILE=/dev/null
@@ -78,7 +78,7 @@ start_server() {
   local log="$work_dir/server.log" attempt
   for attempt in $(seq 0 179); do
     port=$((4160 + attempt % 9))
-    "$balde_bin" serve --data "$work_dir/data" --listen "127.0.0.1:$port" --console '' "$@" 2>"$log" &
+    "$blobyard_bin" serve --data "$work_dir/data" --listen "127.0.0.1:$port" --console '' "$@" 2>"$log" &
     server_pid=$!
     while kill -0 "$server_pid" 2>/dev/null; do
       if grep -q '"msg":"api s3 no ar"' "$log"; then
@@ -89,7 +89,7 @@ start_server() {
     wait "$server_pid" || true
     server_pid=""
     if ! grep -q 'address already in use' "$log"; then
-      echo "o balde não subiu" >&2
+      echo "o blobyard não subiu" >&2
       return 1
     fi
     sleep 0.3

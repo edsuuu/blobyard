@@ -1,17 +1,17 @@
-# balde
+# blobyard
 
 [Português](README.md)
 
 S3-compatible object storage for a single server: one Go binary, one data folder, one disk, with a web console. Version `0.1.0-dev`.
 
 ```sh
-git clone https://github.com/edsuuu/balde && cd balde
-go build -o balde ./cmd/balde          # Go 1.27.5 or newer
+git clone https://github.com/edsuuu/blobyard && cd blobyard
+go build -o blobyard ./cmd/blobyard          # Go 1.27.5 or newer
 
-export BALDE_ROOT_ACCESS_KEY=admin
-export BALDE_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
-echo "$BALDE_ROOT_SECRET_KEY"
-./balde serve --data ./data            # new or empty folder
+export BLOBYARD_ROOT_ACCESS_KEY=admin
+export BLOBYARD_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
+echo "$BLOBYARD_ROOT_SECRET_KEY"
+./blobyard serve --data ./data            # new or empty folder
 ```
 
 - S3 API on `:9000` (all interfaces, no TLS unless you pass `--tls-cert` and `--tls-key`). Console on `127.0.0.1:9001`. The console interface and server messages are in Portuguese.

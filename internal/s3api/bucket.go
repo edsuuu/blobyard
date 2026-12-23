@@ -4,11 +4,11 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/core"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/core"
 )
 
-const ownerName = "balde"
+const ownerName = "blobyard"
 
 func (s *Server) listBuckets(w http.ResponseWriter, c *call) error {
 	buckets, err := s.store.Buckets()
@@ -78,7 +78,7 @@ func (s *Server) putVersioning(w http.ResponseWriter, c *call) error {
 		return err
 	}
 	if request.MfaDelete == "Enabled" {
-		return errNotImplemented.withMessage("O balde não oferece MFA Delete.")
+		return errNotImplemented.withMessage("O blobyard não oferece MFA Delete.")
 	}
 	if request.Status != core.VersioningEnabled && request.Status != core.VersioningSuspended {
 		return errMalformedXML.withMessage("Status tem de ser Enabled ou Suspended.")

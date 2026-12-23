@@ -14,7 +14,7 @@ export class HealthView {
           Ui.element('h1', { tabindex: '-1' }, 'Saúde'),
           Ui.element('p', { class: 'suave' }, 'Disco, verificação dos dados e envios que ficaram pela metade.')),
         Ui.button('Atualizar', { 'data-focus': 'reload', onclick: () => this.app.refresh('reload') })),
-      health.writesSuspended && this.notice('bad', 'Escrita suspensa', 'O índice não confirmou uma gravação. As leituras seguem. Reinicie o balde para voltar a escrever.'),
+      health.writesSuspended && this.notice('bad', 'Escrita suspensa', 'O índice não confirmou uma gravação. As leituras seguem. Reinicie o blobyard para voltar a escrever.'),
       health.free <= health.reserve && this.notice('warn', 'Sem espaço para envios', 'O espaço livre chegou à reserva. Apagar continua funcionando.'),
       this.disk(health),
       this.scrub(health.lastScrub),

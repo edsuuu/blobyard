@@ -224,9 +224,9 @@ func TestFioInicioRecusado(t *testing.T) {
 	}{
 		{name: "pasta alheia", folder: foreign, environment: serverEnvironment(), message: "notas.txt"},
 		{name: "sem index.db", folder: withoutIndex, environment: serverEnvironment(), message: "index.db"},
-		{name: "sem chave raiz", folder: missing, environment: []string{}, message: "BALDE_ROOT_ACCESS_KEY"},
-		{name: "sem segredo", folder: missing, environment: []string{"BALDE_ROOT_ACCESS_KEY=" + accessKey}, message: "BALDE_ROOT_SECRET_KEY"},
-		{name: "segredo curto", folder: missing, environment: []string{"BALDE_ROOT_ACCESS_KEY=" + accessKey, "BALDE_ROOT_SECRET_KEY=123456789012345"}, message: "16"},
+		{name: "sem chave raiz", folder: missing, environment: []string{}, message: "BLOBYARD_ROOT_ACCESS_KEY"},
+		{name: "sem segredo", folder: missing, environment: []string{"BLOBYARD_ROOT_ACCESS_KEY=" + accessKey}, message: "BLOBYARD_ROOT_SECRET_KEY"},
+		{name: "segredo curto", folder: missing, environment: []string{"BLOBYARD_ROOT_ACCESS_KEY=" + accessKey, "BLOBYARD_ROOT_SECRET_KEY=123456789012345"}, message: "16"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -234,7 +234,7 @@ func TestFioInicioRecusado(t *testing.T) {
 			if tt.folder != missing {
 				before = snapshot(t, tt.folder)
 			}
-			output, err := runBalde(t, tt.environment, "serve", "--data", tt.folder, "--listen", "127.0.0.1:0", "--console", "")
+			output, err := runBlobyard(t, tt.environment, "serve", "--data", tt.folder, "--listen", "127.0.0.1:0", "--console", "")
 			if err == nil || !strings.Contains(output, tt.message) {
 				t.Errorf("saída %q, %v; esperado erro com %q", output, err, tt.message)
 			}
@@ -254,7 +254,7 @@ func TestFioPastaEmUso(t *testing.T) {
 	createBucket(t, client)
 
 	started := time.Now()
-	output, err := runBalde(t, serverEnvironment(), "serve", "--data", server.Data, "--listen", "127.0.0.1:0", "--console", "")
+	output, err := runBlobyard(t, serverEnvironment(), "serve", "--data", server.Data, "--listen", "127.0.0.1:0", "--console", "")
 	if err == nil || !strings.Contains(output, "pasta de dados em uso") {
 		t.Errorf("saída %q, %v", output, err)
 	}

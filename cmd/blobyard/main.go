@@ -1,4 +1,4 @@
-// Comando balde: servidor S3 de um nó só.
+// Comando blobyard: servidor S3 de um nó só.
 package main
 
 import (
@@ -18,11 +18,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/console"
-	"github.com/edsuuu/balde/internal/s3api"
-	"github.com/edsuuu/balde/internal/scrub"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/console"
+	"github.com/edsuuu/blobyard/internal/s3api"
+	"github.com/edsuuu/blobyard/internal/scrub"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
@@ -30,11 +30,11 @@ const (
 	shutdownTimeout = 30 * time.Second
 
 	usage = `Uso:
-  balde serve --data PASTA [opções]   sobe o servidor
-  balde version                       mostra a versão
+  blobyard serve --data PASTA [opções]   sobe o servidor
+  blobyard version                       mostra a versão
 
-balde serve precisa de BALDE_ROOT_ACCESS_KEY e BALDE_ROOT_SECRET_KEY no ambiente.
-Veja as opções com: balde serve --help
+blobyard serve precisa de BLOBYARD_ROOT_ACCESS_KEY e BLOBYARD_ROOT_SECRET_KEY no ambiente.
+Veja as opções com: blobyard serve --help
 `
 )
 
@@ -58,7 +58,7 @@ func main() {
 		return
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "balde:", err)
+		fmt.Fprintln(os.Stderr, "blobyard:", err)
 		os.Exit(1)
 	}
 }
@@ -76,7 +76,7 @@ func run(arguments []string) error {
 		}
 		return serve(parsed)
 	case "version":
-		fmt.Println("balde", version)
+		fmt.Println("blobyard", version)
 		return nil
 	case "help", "-h", "--help":
 		fmt.Print(usage)
@@ -88,8 +88,8 @@ func run(arguments []string) error {
 
 func parseOptions(arguments []string) (options, error) {
 	parsed := options{reserve: 1 << 30}
-	flags := flag.NewFlagSet("balde serve", flag.ContinueOnError)
-	flags.StringVar(&parsed.data, "data", "", "pasta de dados, nova ou já criada pelo balde (obrigatória)")
+	flags := flag.NewFlagSet("blobyard serve", flag.ContinueOnError)
+	flags.StringVar(&parsed.data, "data", "", "pasta de dados, nova ou já criada pelo blobyard (obrigatória)")
 	flags.StringVar(&parsed.listen, "listen", ":9000", "endereço da API S3")
 	flags.StringVar(&parsed.console, "console", "127.0.0.1:9001", "endereço do console web; vazio desliga")
 	flags.StringVar(&parsed.region, "region", "us-east-1", "região aceita na assinatura")
@@ -141,7 +141,7 @@ func parseSize(text string) (uint64, error) {
 // serve confere tudo o que dá antes de abrir a pasta de dados. A pasta vem antes da porta para o
 // segundo processo receber "pasta de dados em uso", e não "porta em uso".
 func serve(wanted options) (err error) {
-	root, err := auth.NewRoot(os.Getenv("BALDE_ROOT_ACCESS_KEY"), os.Getenv("BALDE_ROOT_SECRET_KEY"))
+	root, err := auth.NewRoot(os.Getenv("BLOBYARD_ROOT_ACCESS_KEY"), os.Getenv("BLOBYARD_ROOT_SECRET_KEY"))
 	if err != nil {
 		return err
 	}
@@ -169,8 +169,8 @@ func serve(wanted options) (err error) {
 			return errors.Join(err, api.listener.Close())
 		}
 		web, err := listen("console", wanted.console, encryption, console.New(objects, keys, console.Settings{
-			AccessKey:  os.Getenv("BALDE_ROOT_ACCESS_KEY"),
-			Secret:     os.Getenv("BALDE_ROOT_SECRET_KEY"),
+			AccessKey:  os.Getenv("BLOBYARD_ROOT_ACCESS_KEY"),
+			Secret:     os.Getenv("BLOBYARD_ROOT_SECRET_KEY"),
 			Region:     wanted.region,
 			APIPort:    port,
 			DataFolder: wanted.data,
@@ -178,7 +178,7 @@ func serve(wanted options) (err error) {
 		if err != nil {
 			return errors.Join(err, api.listener.Close())
 		}
-		// O console entra primeiro para o aviso dele sair antes do da API, que diz que o balde está pronto.
+		// O console entra primeiro para o aviso dele sair antes do da API, que diz que o blobyard está pronto.
 		endpoints = []endpoint{web, api}
 	}
 	if wanted.scrubInterval > 0 {

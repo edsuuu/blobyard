@@ -48,7 +48,7 @@ func (c *consoleSession) call(status int, method, path string, body, answer any)
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	request.Header.Set("X-Balde-CSRF", c.csrf)
+	request.Header.Set("X-Blobyard-CSRF", c.csrf)
 	response, err := c.client.Do(request)
 	if err != nil {
 		c.t.Fatal(err)

@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 	"go.etcd.io/bbolt"
 )
 
 func createUpload(t *testing.T, opened *Store, key, algorithm string) Upload {
 	t.Helper()
-	upload, err := opened.CreateUpload("balde", Upload{Key: key, Algorithm: algorithm, Metadata: map[string]string{"dono": "x"}})
+	upload, err := opened.CreateUpload("bucket", Upload{Key: key, Algorithm: algorithm, Metadata: map[string]string{"dono": "x"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func digestOf(content []byte) func() (Digest, error) {
 
 func putPart(t *testing.T, opened *Store, key, uploadID string, number int, content []byte) Part {
 	t.Helper()
-	part, err := opened.PutPart("balde", key, uploadID, number, int64(len(content)), bytes.NewReader(content), digestOf(content))
+	part, err := opened.PutPart("bucket", key, uploadID, number, int64(len(content)), bytes.NewReader(content), digestOf(content))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestCompletePointsToThePartsAndDropsTheRest(t *testing.T) {
 	}
 
 	wanted := Completion{Parts: []CompletedPart{completed(first), completed(third)}}
-	version, err := opened.CompleteUpload("balde", "k", upload.ID, wanted)
+	version, err := opened.CompleteUpload("bucket", "k", upload.ID, wanted)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,13 +91,13 @@ func TestCompletePointsToThePartsAndDropsTheRest(t *testing.T) {
 	if version.Metadata["dono"] != "x" || version.Size != minPartSize+3 || ChecksumTypeOf(version.Checksums["crc32"]) != ChecksumComposite {
 		t.Errorf("version = %+v", version)
 	}
-	if bucket, err := opened.Bucket("balde"); err != nil || bucket.Objects != 1 || bucket.Bytes != minPartSize+3 {
+	if bucket, err := opened.Bucket("bucket"); err != nil || bucket.Objects != 1 || bucket.Bytes != minPartSize+3 {
 		t.Errorf("bucket = %+v, %v", bucket, err)
 	}
-	if _, err := opened.CompleteUpload("balde", "k", upload.ID, wanted); !errors.Is(err, ErrNoSuchUpload) {
+	if _, err := opened.CompleteUpload("bucket", "k", upload.ID, wanted); !errors.Is(err, ErrNoSuchUpload) {
 		t.Errorf("second completion = %v, want ErrNoSuchUpload", err)
 	}
-	if _, err := opened.PutPart("balde", "k", upload.ID, 1, 1, bytes.NewReader([]byte("x")), noChecks); !errors.Is(err, ErrNoSuchUpload) {
+	if _, err := opened.PutPart("bucket", "k", upload.ID, 1, 1, bytes.NewReader([]byte("x")), noChecks); !errors.Is(err, ErrNoSuchUpload) {
 		t.Errorf("part after the completion = %v, want ErrNoSuchUpload", err)
 	}
 }
@@ -137,7 +137,7 @@ func TestRefusedCompletionChangesNothing(t *testing.T) {
 		"key already exists":    {Completion{Parts: []CompletedPart{one}, IsOnlyNew: true}, core.ErrPreconditionFailed},
 	}
 	for name, tt := range tests {
-		if _, err := opened.CompleteUpload("balde", "k", upload.ID, tt.wanted); !errors.Is(err, tt.want) {
+		if _, err := opened.CompleteUpload("bucket", "k", upload.ID, tt.wanted); !errors.Is(err, tt.want) {
 			t.Errorf("%s: err = %v, want %v", name, err, tt.want)
 		}
 	}
@@ -147,24 +147,24 @@ func TestRefusedCompletionChangesNothing(t *testing.T) {
 	if got, err := get(opened, "k"); err != nil || string(got) != "old" {
 		t.Errorf("k = %d bytes, %v", len(got), err)
 	}
-	if _, err := opened.CompleteUpload("balde", "k", upload.ID, Completion{Parts: []CompletedPart{one, two, small}}); err != nil {
+	if _, err := opened.CompleteUpload("bucket", "k", upload.ID, Completion{Parts: []CompletedPart{one, two, small}}); err != nil {
 		t.Errorf("the right completion after the refusals: %v", err)
 	}
 }
 
 func TestCompleteCreatesAVersion(t *testing.T) {
 	opened, _ := openWithBucket(t)
-	if err := opened.SetVersioning("balde", core.VersioningEnabled); err != nil {
+	if err := opened.SetVersioning("bucket", core.VersioningEnabled); err != nil {
 		t.Fatal(err)
 	}
 	old := put(t, opened, "k", []byte("old"))
 	upload := createUpload(t, opened, "k", "")
 	part := putPart(t, opened, "k", upload.ID, 1, []byte("new"))
-	version, err := opened.CompleteUpload("balde", "k", upload.ID, Completion{Parts: []CompletedPart{completed(part)}})
+	version, err := opened.CompleteUpload("bucket", "k", upload.ID, Completion{Parts: []CompletedPart{completed(part)}})
 	if err != nil || version.ID == old.ID || version.ID == nullVersion {
 		t.Fatalf("version = %+v, %v", version, err)
 	}
-	if _, reader, err := opened.Get("balde", "k", old.ID); err != nil {
+	if _, reader, err := opened.Get("bucket", "k", old.ID); err != nil {
 		t.Error(err)
 	} else if content, err := io.ReadAll(reader); err != nil || string(content) != "old" {
 		t.Errorf("old version = %q, %v", content, err)
@@ -181,16 +181,16 @@ func TestAbortFreesTheDisk(t *testing.T) {
 	upload := createUpload(t, opened, "k", "")
 	putPart(t, opened, "k", upload.ID, 1, []byte("one"))
 	putPart(t, opened, "k", upload.ID, 2, []byte("two"))
-	if err := opened.DeleteBucket("balde"); !errors.Is(err, ErrBucketNotEmpty) {
+	if err := opened.DeleteBucket("bucket"); !errors.Is(err, ErrBucketNotEmpty) {
 		t.Errorf("DeleteBucket() = %v", err)
 	}
-	if err := opened.AbortUpload("balde", "k", upload.ID); err != nil {
+	if err := opened.AbortUpload("bucket", "k", upload.ID); err != nil {
 		t.Fatal(err)
 	}
 	if after := segmentsIn(t, folder); !slices.Equal(after, before) {
 		t.Errorf("segments = %q, want %q", after, before)
 	}
-	if err := opened.AbortUpload("balde", "k", upload.ID); !errors.Is(err, ErrNoSuchUpload) {
+	if err := opened.AbortUpload("bucket", "k", upload.ID); !errors.Is(err, ErrNoSuchUpload) {
 		t.Errorf("second abort = %v, want ErrNoSuchUpload", err)
 	}
 }
@@ -200,8 +200,8 @@ func TestAbortFreesTheDisk(t *testing.T) {
 func TestPartArrivesAfterTheAbort(t *testing.T) {
 	opened, folder := openWithBucket(t)
 	upload := createUpload(t, opened, "k", "")
-	verify := func() (Digest, error) { return Digest{}, opened.AbortUpload("balde", "k", upload.ID) }
-	if _, err := opened.PutPart("balde", "k", upload.ID, 1, 1, bytes.NewReader([]byte("x")), verify); !errors.Is(err, ErrNoSuchUpload) {
+	verify := func() (Digest, error) { return Digest{}, opened.AbortUpload("bucket", "k", upload.ID) }
+	if _, err := opened.PutPart("bucket", "k", upload.ID, 1, 1, bytes.NewReader([]byte("x")), verify); !errors.Is(err, ErrNoSuchUpload) {
 		t.Errorf("err = %v, want ErrNoSuchUpload", err)
 	}
 	if files := segmentsIn(t, folder); len(files) != 0 {
@@ -221,7 +221,7 @@ func TestUncertainCompletionKeepsEverySegment(t *testing.T) {
 		return errors.Join(commit(change), errors.New("fsync failed"))
 	}
 	wanted := Completion{Parts: []CompletedPart{completed(part)}}
-	if _, err := opened.CompleteUpload("balde", "k", upload.ID, wanted); !errors.Is(err, index.ErrUncertain) {
+	if _, err := opened.CompleteUpload("bucket", "k", upload.ID, wanted); !errors.Is(err, index.ErrUncertain) {
 		t.Errorf("err = %v, want ErrUncertain", err)
 	}
 	if after := segmentsIn(t, folder); !slices.Equal(after, before) {
@@ -238,19 +238,19 @@ func TestStaleUploads(t *testing.T) {
 	limit := time.Now()
 	kept := putPart(t, opened, "b", active.ID, 2, []byte("z"))
 
-	if isAborted, err := opened.abortIfStale("balde", active, limit); err != nil || isAborted {
+	if isAborted, err := opened.abortIfStale("bucket", active, limit); err != nil || isAborted {
 		t.Errorf("an upload that just received a part was aborted: %v, %v", isAborted, err)
 	}
 	if aborted, err := opened.AbortStaleUploads(limit); err != nil || aborted != 1 {
 		t.Errorf("AbortStaleUploads() = %d, %v, want 1", aborted, err)
 	}
-	if isAborted, err := opened.abortIfStale("balde", stale, limit); err != nil || isAborted {
+	if isAborted, err := opened.abortIfStale("bucket", stale, limit); err != nil || isAborted {
 		t.Errorf("an upload that is already gone: %v, %v", isAborted, err)
 	}
 	if files := segmentsIn(t, folder); len(files) != 2 || !slices.Contains(files, kept.Segments[0].ID) {
 		t.Errorf("segments = %q", files)
 	}
-	if _, parts, err := opened.Parts("balde", "b", active.ID); err != nil || len(parts) != 2 {
+	if _, parts, err := opened.Parts("bucket", "b", active.ID); err != nil || len(parts) != 2 {
 		t.Errorf("active upload: %v, %v", parts, err)
 	}
 }
@@ -290,7 +290,7 @@ func TestCompleteOldPartsDuringTheCollection(t *testing.T) {
 			time.Sleep(100 * time.Microsecond)
 		}
 		wanted := Completion{Parts: []CompletedPart{completed(one), completed(two)}}
-		if _, err := opened.CompleteUpload("balde", key, upload.ID, wanted); err != nil {
+		if _, err := opened.CompleteUpload("bucket", key, upload.ID, wanted); err != nil {
 			t.Fatal(err)
 		}
 		contents[key] = slices.Concat(first, last)

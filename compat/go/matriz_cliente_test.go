@@ -27,7 +27,7 @@ import (
 
 var literalKeys = []string{"a//b", "a/./b", "a/../b"}
 
-// checksumsOfDigits são os checksums de "123456789" em base64, calculados fora do balde.
+// checksumsOfDigits são os checksums de "123456789" em base64, calculados fora do blobyard.
 var checksumsOfDigits = map[types.ChecksumAlgorithm]string{
 	types.ChecksumAlgorithmCrc32:     "y/Q5Jg==",
 	types.ChecksumAlgorithmCrc32c:    "4waSgw==",
@@ -37,7 +37,7 @@ var checksumsOfDigits = map[types.ChecksumAlgorithm]string{
 }
 
 // hostRecorder guarda o host de cada requisição: é o que prova o estilo de endereço usado. O cliente
-// pode ignorar a opção em silêncio, e o balde atende os dois estilos no mesmo servidor.
+// pode ignorar a opção em silêncio, e o blobyard atende os dois estilos no mesmo servidor.
 type hostRecorder struct {
 	mutex sync.Mutex
 	next  http.RoundTripper

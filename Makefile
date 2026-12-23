@@ -7,7 +7,7 @@ CLI_SCRIPTS := $(filter-out compat/cli/env.sh compat/cli/completo.sh,$(wildcard 
 .PHONY: build test ci site-check sdks compat compat-cli fio matriz medir
 
 build:
-	go build -o bin/balde ./cmd/balde
+	go build -o bin/blobyard ./cmd/blobyard
 
 test:
 	go vet ./...
@@ -43,9 +43,9 @@ matriz: sdks
 	cd compat && go test -count=1 ./matriz/
 	: >$(MATRIX_RESULTS)
 	@status=0; \
-	(cd compat && BALDE_MATRIZ=$(MATRIX_RESULTS) go test -count=1 -timeout 90m -run 'TestMatriz$$' ./go/) || status=1; \
+	(cd compat && BLOBYARD_MATRIZ=$(MATRIX_RESULTS) go test -count=1 -timeout 90m -run 'TestMatriz$$' ./go/) || status=1; \
 	(cd compat && go run ./matriz $(MATRIX_RESULTS) ../docs/compatibilidade.md) || status=1; \
 	exit $$status
 
 medir:
-	cd compat && BALDE_MEDIR=$(CURDIR)/docs/medicoes.md go test -count=1 -timeout 30m -run 'TestMedicoes$$' -v ./go/
+	cd compat && BLOBYARD_MEDIR=$(CURDIR)/docs/medicoes.md go test -count=1 -timeout 30m -run 'TestMedicoes$$' -v ./go/

@@ -1,11 +1,11 @@
 # Formato em disco (versão 1)
 
-O bastante para tirar um objeto da pasta de dados sem o balde. A ordem de gravação e o motivo de cada escolha estão em `docs/arquitetura.md`.
+O bastante para tirar um objeto da pasta de dados sem o blobyard. A ordem de gravação e o motivo de cada escolha estão em `docs/arquitetura.md`.
 
 ## Pasta de dados
 
 ```
-FORMAT      "balde 1\n"
+FORMAT      "blobyard 1\n"
 index.db    bbolt: buckets, versões, envios em partes, chaves de acesso
 tmp/        escritas em andamento (apagada quando o servidor inicia)
 seg/00..ff/ segmentos; o nome tem 32 dígitos hexadecimais e a pasta são os dois primeiros
@@ -16,7 +16,7 @@ A chave do objeto nunca vira nome de arquivo. Os segredos das chaves extras fica
 ## Segmento
 
 ```
-BALDESEG1\n
+BLOBYARDSEG1\n
 {"bucket":"fotos","key":"a/b.jpg","kind":"object","block":1048576}\n
 bloco (até 1 MiB) | SHA-256 do bloco (32 bytes) | bloco | SHA-256 | ...
 ```

@@ -1,8 +1,8 @@
-# balde: plano de implementação
+# blobyard: plano de implementação
 
 > Para quem executa: uma tarefa por vez, teste primeiro. Leia antes `docs/objetivo.md` e `docs/arquitetura.md`; este plano parte deles e não repete o que está lá. Se o plano estiver errado, faça o que funciona e registre em `docs/decisoes.md`.
 
-**Objetivo:** um binário `balde` que fala S3 com os clientes oficiais da AWS, não perde escrita confirmada, nunca entrega byte corrompido e traz um console web.
+**Objetivo:** um binário `blobyard` que fala S3 com os clientes oficiais da AWS, não perde escrita confirmada, nunca entrega byte corrompido e traz um console web.
 
 **Stack:** Go 1.27.5, biblioteca padrão e `go.etcd.io/bbolt` v1.5.1. Só em teste, no módulo `compat/`: `aws-sdk-go-v2` v1.51.2, `service/s3` v1.119.3, `config` v1.34.3, `feature/s3/manager` v1.23.42; `awscli` 1.46.3 (PyPI, Python 3.10 ou mais novo); `@aws-sdk/client-s3`, `@aws-sdk/lib-storage` e `@aws-sdk/s3-request-presigner` 3.1196.0; `aws/aws-sdk-php` na última 3.x estável, travada no `composer.lock`. Console e página sem build.
 
@@ -12,10 +12,10 @@
 
 - Fila da máquina: compilação e suíte rodam com `python3 ~/projects/programa/bin/vez pesado 3 <comando>`; Chrome e captura, com `python3 ~/projects/programa/bin/vez tela 1 <comando>`. As provas trazem o caminho inteiro porque o shell daqui é o zsh, que não separa em palavras uma variável como `$VEZ`. O `Makefile` exporta `GOMAXPROCS=2` e `GOFLAGS=-p=2`.
 - Portas só de 4160 a 4169 em `127.0.0.1`. O ajudante de teste de `compat/go` sobe o binário na primeira porta livre dessa faixa (tenta, e se o bind falhar passa para a próxima) e passa `--console ''` por padrão; só os testes do console pedem uma segunda porta da faixa. A 4169 fica para a depuração remota do Chrome. O servidor de teste nunca escuta em `::1`.
-- Temporários só em `mktemp -d /private/tmp/balde-XXXXXX` ou `t.TempDir()`.
+- Temporários só em `mktemp -d /private/tmp/blobyard-XXXXXX` ou `t.TempDir()`.
 - O `go.mod` da raiz só tem o bbolt. Qualquer outra dependência de produção precisa de decisão registrada.
 - Cliente do SDK Go nos testes é montado com `config.LoadDefaultConfig`, com `AWS_CONFIG_FILE` e `AWS_SHARED_CREDENTIALS_FILE` apontando para `/dev/null`. Nunca leia a configuração AWS do dono.
-- Chaves de teste são fixas e óbvias (`BALDETESTE...`). Nada de segredo real, dado pessoal ou e-mail em arquivo.
+- Chaves de teste são fixas e óbvias (`BLOBYARDTESTE...`). Nada de segredo real, dado pessoal ou e-mail em arquivo.
 - Código e identificadores em inglês; mensagens ao operador, README e documentos em português.
 - Simplificação consciente leva comentário `ponytail:` com o teto e a saída.
 - Commits pequenos, só com os arquivos da tarefa (`git commit -- <arquivos>`). Sem push.
@@ -31,8 +31,8 @@ Arquivos por tarefa não se cruzam nos pares paralelos:
 
 | Par | Um lado | Outro lado |
 |---|---|---|
-| T2 ∥ T3 | `internal/sigv4`, `internal/auth`, `internal/index/keys.go`, `internal/s3api/auth.go` e `bucket.go`, `compat/js`, `compat/php`, `compat/go/auth_test.go` e `fumaca_test.go` | `internal/disk`, `internal/blob`, `internal/scrub`, `internal/store`, `internal/index/objects.go` e `scrub.go`, `internal/s3api/object.go`, `cmd/balde/main.go`, `compat/go/durability_test.go` |
-| T6 ∥ T7 | `internal/console`, `internal/store/admin.go`, `cmd/balde/main.go`, `qa/`, `compat/go/keys_test.go` | resto de `compat/`, `docs/compatibilidade.md`, `Makefile`, correções fora dos arquivos de T6 |
+| T2 ∥ T3 | `internal/sigv4`, `internal/auth`, `internal/index/keys.go`, `internal/s3api/auth.go` e `bucket.go`, `compat/js`, `compat/php`, `compat/go/auth_test.go` e `fumaca_test.go` | `internal/disk`, `internal/blob`, `internal/scrub`, `internal/store`, `internal/index/objects.go` e `scrub.go`, `internal/s3api/object.go`, `cmd/blobyard/main.go`, `compat/go/durability_test.go` |
+| T6 ∥ T7 | `internal/console`, `internal/store/admin.go`, `cmd/blobyard/main.go`, `qa/`, `compat/go/keys_test.go` | resto de `compat/`, `docs/compatibilidade.md`, `Makefile`, correções fora dos arquivos de T6 |
 
 `internal/s3api/errors.go` sai completo de T1. Quem precisar de um código que faltou acrescenta no fim do arquivo, em commit só dele.
 
@@ -42,7 +42,7 @@ Arquivos por tarefa não se cruzam nos pares paralelos:
 |---|---|
 | `--data` aponta para pasta com arquivos de outra coisa | T1, só inicializa pasta vazia |
 | `index.db` some e `FORMAT` fica | T1, não inicia |
-| Segundo `balde serve` na mesma pasta | T1, sai em 1 s com mensagem |
+| Segundo `blobyard serve` na mesma pasta | T1, sai em 1 s com mensagem |
 | Chave com `//`, `/./` ou `/../` | T1, roteador sem `ServeMux` |
 | Cliente em HTTPS manda corpo em `aws-chunked` com checksum em trailer | T2 |
 | `Content-Encoding: aws-chunked` gravado como metadado | T2 |
@@ -72,11 +72,11 @@ Arquivos por tarefa não se cruzam nos pares paralelos:
 
 **Papel:** dev-back · **Modelo:** opus · **Effort:** high · **Depende:** nada
 
-**Resultado:** `balde serve` aceita o SDK Go e o AWS CLI em HTTP para criar bucket, enviar, baixar, listar e apagar, com a escrita já no protocolo definitivo (segmento com hash por bloco, `tmp/` → fsync → rename → fsync da pasta → commit no índice) e leitura verificada. O objeto sobrevive a reiniciar o servidor. O início nunca toca em pasta alheia.
+**Resultado:** `blobyard serve` aceita o SDK Go e o AWS CLI em HTTP para criar bucket, enviar, baixar, listar e apagar, com a escrita já no protocolo definitivo (segmento com hash por bloco, `tmp/` → fsync → rename → fsync da pasta → commit no índice) e leitura verificada. O objeto sobrevive a reiniciar o servidor. O início nunca toca em pasta alheia.
 
 **Arquivos:**
 - `go.mod`, `go.sum`, `Makefile` (`build`, `test`, `compat`, `compat-cli`, `fio`), `.gitignore`
-- `cmd/balde/main.go`: `serve` e `version`; flags `--data`, `--listen`, `--console`, `--region`, `--domain`, `--tls-cert`, `--tls-key`; chave raiz do ambiente; encerramento por SIGTERM
+- `cmd/blobyard/main.go`: `serve` e `version`; flags `--data`, `--listen`, `--console`, `--region`, `--domain`, `--tls-cert`, `--tls-key`; chave raiz do ambiente; encerramento por SIGTERM
 - `internal/core/`: `names.go`, `list.go` (prefixo, delimitador, `encoding-type`) e testes
 - `internal/sigv4/`: `canonical.go`, `verify.go` (cabeçalho; SHA-256 literal e `UNSIGNED-PAYLOAD`) e testes
 - `internal/auth/auth.go`: chave raiz
@@ -126,7 +126,7 @@ Arquivos por tarefa não se cruzam nos pares paralelos:
 - `compat/go/auth_test.go`, `compat/go/fumaca_test.go`, `compat/cli/auth.sh`
 - `compat/js/package.json`, `package-lock.json`, `fumaca.mjs`; `compat/php/composer.json`, `composer.lock`, `fumaca.php`
 
-Não toca em `cmd/balde/main.go`, `router.go`, `internal/s3api/object.go`, `errors.go`, `internal/store` nem `internal/blob`.
+Não toca em `cmd/blobyard/main.go`, `router.go`, `internal/s3api/object.go`, `errors.go`, `internal/store` nem `internal/blob`.
 
 **Detalhes:**
 - Vetores de `STREAMING-AWS4-HMAC-SHA256-PAYLOAD` e do modo com trailer vêm da documentação da AWS (cálculo de assinatura para envio em pedaços e a página de trailers). Copie os valores da página, não de memória. Nenhum cliente oficial disponível aqui usa esses dois modos: registre isso no relatório.
@@ -156,7 +156,7 @@ Não toca em `cmd/balde/main.go`, `router.go`, `internal/s3api/object.go`, `erro
 - `internal/index/`: `scrub.go` (bucket `s`), campo `corrupt` em `objects.go`
 - `internal/scrub/`: `scrub.go` (blocos, órfãos) e testes
 - `internal/s3api/object.go`: 507, 411, 503, corte de conexão, nova tentativa do GET
-- `cmd/balde/main.go`: `--scrub-interval`, `--reserve`
+- `cmd/blobyard/main.go`: `--scrub-interval`, `--reserve`
 - `compat/go/durability_test.go`
 
 Não toca em `internal/sigv4`, `internal/auth`, `internal/s3api/auth.go`, `bucket.go` nem `errors.go`.
@@ -229,7 +229,7 @@ O que T3 deixou no GET (releitura do índice, marca informativa) e o roteador se
 - `internal/store/`: `multipart.go`, `copy.go` e testes; caso de Complete em `crash_test.go`
 - `internal/s3api/`: `multipart.go`, `copy.go`, `copy_test.go`, `router.go`
 - `internal/scrub/uploads.go`
-- `cmd/balde/main.go`: `--upload-expiry`
+- `cmd/blobyard/main.go`: `--upload-expiry`
 - `compat/go/multipart_test.go`, `copy_test.go`; `compat/cli/multipart.sh`
 
 **Detalhes:**
@@ -263,7 +263,7 @@ O que T3 deixou no GET (releitura do índice, marca informativa) e o roteador se
 - `internal/console/`: `api.go`, `session.go`, `static.go` e testes
 - `internal/console/web/`: `index.html`, `app.css`, `app.js`
 - `internal/store/admin.go`: o que o console precisa e o motor ainda não expõe
-- `cmd/balde/main.go`: liga o listener de `--console`
+- `cmd/blobyard/main.go`: liga o listener de `--console`
 - `compat/go/keys_test.go`
 - `qa/cdp.mjs` (Chrome sem interface pelo protocolo de depuração, com `WebSocket` e `fetch` do Node 24, sem dependência), `qa/console.mjs`, `qa/contraste.mjs`
 
@@ -278,7 +278,7 @@ Fora de `main.go` e `admin.go`, não toca em nada fora de `internal/console` e `
 - Portas: os testes do console pedem ao ajudante uma porta da faixa 4160 a 4168 para `--console`. Nenhum teste usa a 9001. Os demais servidores de teste seguem com `--console ''`.
 - Chrome: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, ou `CHROME`, com `--headless=new --remote-debugging-port=4169 --user-data-dir=<temporário>`. Não abre janela.
 
-**Testes obrigatórios:** alteração sem `X-Balde-CSRF` dá 403; sem sessão dá 401; seis logins errados seguidos, o sexto é bloqueado; cookie com `HttpOnly` e `SameSite=Strict`; download com `attachment` e `nosniff`; cabeçalho CSP presente; objeto chamado `<img src=x onerror=alert(1)>` aparece como texto e não executa; `qa/console.mjs` faz o fluxo do critério 26 só com teclado; `qa/contraste.mjs` lê os tokens de `app.css` e falha abaixo de 4,5 para texto e 3 para borda de controle; `TestChaves` cria chave restrita pela API do console e confere com o SDK Go o critério 7 inteiro: não lista nem lê Y, `ro` não escreve nem apaga, revogada para na requisição seguinte, e CopyObject e UploadPartCopy com origem em Y recebem `AccessDenied`.
+**Testes obrigatórios:** alteração sem `X-Blobyard-CSRF` dá 403; sem sessão dá 401; seis logins errados seguidos, o sexto é bloqueado; cookie com `HttpOnly` e `SameSite=Strict`; download com `attachment` e `nosniff`; cabeçalho CSP presente; objeto chamado `<img src=x onerror=alert(1)>` aparece como texto e não executa; `qa/console.mjs` faz o fluxo do critério 26 só com teclado; `qa/contraste.mjs` lê os tokens de `app.css` e falha abaixo de 4,5 para texto e 3 para borda de controle; `TestChaves` cria chave restrita pela API do console e confere com o SDK Go o critério 7 inteiro: não lista nem lê Y, `ro` não escreve nem apaga, revogada para na requisição seguinte, e CopyObject e UploadPartCopy com origem em Y recebem `AccessDenied`.
 
 **Prova:** `python3 ~/projects/programa/bin/vez pesado 3 make test && python3 ~/projects/programa/bin/vez pesado 3 sh -c 'cd compat && go test -count=1 -run TestChaves ./go/' && node qa/contraste.mjs && python3 ~/projects/programa/bin/vez tela 1 node qa/console.mjs`.
 
@@ -329,16 +329,16 @@ Fora de `main.go` e `admin.go`, não toca em nada fora de `internal/console` e `
 - `Makefile`: `ci`, `site-check`
 
 **Detalhes:**
-- README: o que é e para quem, instalação (a pasta de dados tem de ser nova ou vazia), primeiro uso com AWS CLI, configuração dos SDKs (estilo de caminho, ou `--domain` quando o endpoint for um nome como `localhost`; `signature_version = s3v4` no CLI v1), console, como a durabilidade funciona, o que fazer quando a tela de saúde mostra objeto corrompido, backup e restauração (`index.db` e `seg/` do mesmo momento), limites conhecidos, tabela "Onde o balde fica" com fonte e data, link para a matriz. Nada que `docs/validacao.md` não sustente.
+- README: o que é e para quem, instalação (a pasta de dados tem de ser nova ou vazia), primeiro uso com AWS CLI, configuração dos SDKs (estilo de caminho, ou `--domain` quando o endpoint for um nome como `localhost`; `signature_version = s3v4` no CLI v1), console, como a durabilidade funciona, o que fazer quando a tela de saúde mostra objeto corrompido, backup e restauração (`index.db` e `seg/` do mesmo momento), limites conhecidos, tabela "Onde o blobyard fica" com fonte e data, link para a matriz. Nada que `docs/validacao.md` não sustente.
 - Limites que têm de estar no README: um nó e um disco, sem redundância; detecta corrupção e não conserta; queda de energia real não testada; Linux validado só no CI; clientes fora dos quatro oficiais não testados; migração a partir do MinIO não testada; GET longo de objeto multipart pode ser cortado se o objeto for sobrescrito durante a leitura; vários envios grandes simultâneos podem passar da reserva; depois de erro de E/S no índice o servidor recusa escritas até reiniciar.
 - `SECURITY.md` e código de conduta apontam para o relato privado de vulnerabilidade do GitHub. Sem e-mail.
 - `NOTICE` cita o bbolt (MIT).
 - CI: Ubuntu e macOS, `make ci`; no Ubuntu, também `AWS_BIN=aws` para o AWS CLI v2 do executor. Não dá para rodar o Actions aqui: a prova local é o mesmo `make ci`.
 - `docs/primeiras-tarefas.md`: testar rclone, restic, mc e s3cmd; SDKs Java, .NET e Rust; CORS; bucket público; métricas; reconstrução do índice; guia de migração do MinIO testado no CI; remoção adiada com contagem de leitores; reserva que desconta os envios em curso.
-- `docs/formato.md`: layout da pasta de dados e formato do segmento, o bastante para alguém extrair um objeto sem o balde.
+- `docs/formato.md`: layout da pasta de dados e formato do segmento, o bastante para alguém extrair um objeto sem o blobyard.
 - Página: HTML e CSS sem build, mesma paleta do console, sem recurso externo, `lang="pt-BR"`, texto alternativo em toda imagem, vídeo com controles e sem tocar sozinho. `site/media/LEIAME.md` lista os arquivos que T9 grava.
 
-**Prova:** `python3 ~/projects/programa/bin/vez pesado 3 make ci && make site-check && GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/balde`. `make ci` é `go vet`, `go test -race ./...`, `make compat` e `make compat-cli`. `make site-check` confere estrutura, textos alternativos, ausência de URL externa em `src` e `href` de recurso, e que toda mídia referenciada está em `LEIAME.md`.
+**Prova:** `python3 ~/projects/programa/bin/vez pesado 3 make ci && make site-check && GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/blobyard`. `make ci` é `go vet`, `go test -race ./...`, `make compat` e `make compat-cli`. `make site-check` confere estrutura, textos alternativos, ausência de URL externa em `src` e `href` de recurso, e que toda mídia referenciada está em `LEIAME.md`.
 
 ---
 

@@ -1,4 +1,4 @@
-# balde: arquitetura
+# blobyard: arquitetura
 
 Leia antes `docs/objetivo.md`. Este documento diz como o binário é dividido, o que vai para o disco, em que ordem, e por quê.
 
@@ -19,7 +19,7 @@ navegador ──► console (API JSON + estático) ─┤──► blob ──�
 
 | Pacote | Responsabilidade | Depende de |
 |---|---|---|
-| `cmd/balde` | Flags, variáveis de ambiente, montagem, sinais, encerramento | todos |
+| `cmd/blobyard` | Flags, variáveis de ambiente, montagem, sinais, encerramento | todos |
 | `internal/core` | Regras sem E/S: validação de nome de bucket e de chave, algoritmo de listagem (prefixo, delimitador, paginação) sobre um iterador, decisões de versionamento, ETag de multipart, cálculo de Range, avaliação de condicionais, combinação de CRC | nada |
 | `internal/sigv4` | Puro: requisição canônica, verificação de cabeçalho e de URL assinada, cadeia de assinatura de pedaços, decodificador `aws-chunked`, geração de URL assinada | nada |
 | `internal/auth` | Chave raiz, chaves extras, autorização por bucket e modo, inclusive o bucket de origem de uma cópia | `index` |
@@ -38,7 +38,7 @@ Interface só em `disk.FS`: é fronteira externa e tem duas implementações rea
 
 ```
 <data>/
-  FORMAT        "balde 1\n". Gravado por último na inicialização: se existe, a pasta está completa.
+  FORMAT        "blobyard 1\n". Gravado por último na inicialização: se existe, a pasta está completa.
                 Versão desconhecida: o servidor recusa abrir.
   index.db      bbolt, aberto com Timeout de 1 s: um segundo processo na mesma pasta sai com
                 "pasta de dados em uso". Nunca é criado em pasta que já tem FORMAT.
@@ -52,7 +52,7 @@ A chave do objeto nunca vira caminho. Isso elimina travessia de diretório, conf
 ### Segmento (formato 1)
 
 ```
-"BALDESEG1\n"
+"BLOBYARDSEG1\n"
 {"bucket":"…","key":"…","kind":"object|part","block":1048576}\n
 [ bloco de até 1 MiB ][ SHA-256 do bloco, 32 bytes ]   repetido
 ```
@@ -128,7 +128,7 @@ Transação no índice (remove a versão ou grava marcador, ajusta contadores) e
 
 Uma goroutine. Roda quando a última verificação concluída, guardada em `s`, tem mais de `--scrub-interval`; isso é conferido ao iniciar e depois a cada minuto. Faz três coisas, nesta ordem:
 
-**Blocos.** Percorre `o/*` em transações curtas retomadas pela última chave e lê cada segmento conferindo os hashes, fora da transação. Falhou: `store.MarkCorrupt`, a mesma regra do GET (só marca se a versão ainda existe e ainda referencia o segmento). Todos os segmentos de uma versão marcada conferem: limpa a marca. Em disco único, o balde detecta e não conserta: o objeto corrompido precisa vir de backup.
+**Blocos.** Percorre `o/*` em transações curtas retomadas pela última chave e lê cada segmento conferindo os hashes, fora da transação. Falhou: `store.MarkCorrupt`, a mesma regra do GET (só marca se a versão ainda existe e ainda referencia o segmento). Todos os segmentos de uma versão marcada conferem: limpa a marca. Em disco único, o blobyard detecta e não conserta: o objeto corrompido precisa vir de backup.
 
 **Órfãos.** Um segmento só é removido se passar pelos quatro passos, nesta ordem:
 
@@ -147,7 +147,7 @@ Nenhum caminho do motor cria referência para segmento antigo que não esteja em
 
 1. `--data` não existe: cria com modo `0700` e inicializa.
 2. Existe e não tem `FORMAT`: só inicializa se estiver vazia (tolera `lost+found` e `.DS_Store`). Com qualquer outro conteúdo, sai com erro que lista o que achou, sem criar, alterar nem apagar nada.
-3. Tem `FORMAT`: versão desconhecida, recusa. `index.db` ausente, recusa: o balde nunca cria índice novo sobre dados existentes, porque a primeira coleta apagaria `seg/` inteira.
+3. Tem `FORMAT`: versão desconhecida, recusa. `index.db` ausente, recusa: o blobyard nunca cria índice novo sobre dados existentes, porque a primeira coleta apagaria `seg/` inteira.
 4. Abre o índice com `bbolt.Options{Timeout: 1s}`. Sem isso o bbolt espera o flock para sempre (`DefaultOptions` tem `Timeout: 0`). Estourou: sai com "pasta de dados em uso".
 5. Apaga o conteúdo de `tmp/` e sobe os listeners. Não varre os dados.
 
@@ -159,7 +159,7 @@ Inicializar é: criar `tmp/` e `seg/00..ff/`, criar `index.db`, gravar `FORMAT` 
 |---|---|---|---|
 | 1 | Go 1.27.5, biblioteca padrão e bbolt v1.5.1 | Rust; mais dependências (roteador, XML, SDK no servidor) | SigV4, XML, CRC32, CRC32C, CRC64NVME, TLS e HTTP estão na biblioteca padrão. O protótipo confirmou SigV4 e CRC64NVME só com ela |
 | 2 | Índice em bbolt | Pebble; SQLite; metadado em arquivo ao lado do objeto; log próprio com índice em memória | B+tree com cursor ordenado é exatamente a listagem S3. Um arquivo, transação com fsync, `Batch` para agrupar commits. Pebble traz muito mais código; SQLite pede cgo ou uma dependência grande; arquivo ao lado obriga a varrer e ordenar diretório; índice em memória limita o número de objetos pela RAM |
-| 3 | Chave do objeto não vira caminho | Espelhar a chave em diretórios, como um gateway POSIX | Ver "O que vai para o disco". Custo: os arquivos não são legíveis sem o balde. O formato é documentado e o cabeçalho do segmento permite reconstrução |
+| 3 | Chave do objeto não vira caminho | Espelhar a chave em diretórios, como um gateway POSIX | Ver "O que vai para o disco". Custo: os arquivos não são legíveis sem o blobyard. O formato é documentado e o cabeçalho do segmento permite reconstrução |
 | 4 | SHA-256 por bloco de 1 MiB, dentro do segmento | Hash do objeto inteiro; arquivo de hashes ao lado; CRC | Hash do objeto inteiro não verifica Range e só detecta depois de enviar tudo. Arquivo ao lado dobra os fsync. CRC serviria para bitrot, mas SHA-256 tem aceleração por hardware onde há extensão SHA (Apple Silicon, x86-64 recentes) e custa pouco perto do fsync |
 | 5 | `tmp/` → fsync → rename → fsync da pasta → commit no índice | Gravar direto no destino; não sincronizar | Tudo em `seg/` é completo e sincronizado; limpar `tmp/` no início é barato. Sem fsync, 200 não significaria dado no disco |
 | 6 | Complete de multipart por referência | Concatenar as partes em um arquivo | Atômico, sem regravar dados, sem dobrar o uso de disco durante o Complete |
@@ -182,12 +182,12 @@ Inicializar é: criar `tmp/` e `seg/00..ff/`, criar `index.db`, gravar `FORMAT` 
 
 ## Segurança
 
-- **Assinatura:** comparação em tempo constante; janela de 15 minutos; `host` e todo `x-amz-*` presente têm de estar assinados; `x-amz-content-sha256` obrigatório em autenticação por cabeçalho; região e serviço do escopo conferidos; URL assinada com validade máxima de 7 dias. Parâmetro `x-amz-*` na query de URL assinada entra só no cálculo da assinatura: nunca é tratado como cabeçalho, e checksum vindo dali não é conferido contra o corpo (o SDK JS põe `x-amz-checksum-crc32=AAAAAA==`, o CRC de corpo vazio, em toda URL de PUT). Os que mudariam o objeto (`x-amz-copy-source`, `x-amz-meta-*`, `x-amz-tagging` e os demais que o balde não oferece) recebem 501, para não serem ignorados com 200.
+- **Assinatura:** comparação em tempo constante; janela de 15 minutos; `host` e todo `x-amz-*` presente têm de estar assinados; `x-amz-content-sha256` obrigatório em autenticação por cabeçalho; região e serviço do escopo conferidos; URL assinada com validade máxima de 7 dias. Parâmetro `x-amz-*` na query de URL assinada entra só no cálculo da assinatura: nunca é tratado como cabeçalho, e checksum vindo dali não é conferido contra o corpo (o SDK JS põe `x-amz-checksum-crc32=AAAAAA==`, o CRC de corpo vazio, em toda URL de PUT). Os que mudariam o objeto (`x-amz-copy-source`, `x-amz-meta-*`, `x-amz-tagging` e os demais que o blobyard não oferece) recebem 501, para não serem ignorados com 200.
 - **Credenciais:** sem padrão. A chave raiz vem do ambiente e não é gravada. Segredos das chaves extras ficam em claro no índice, porque o SigV4 exige o segredo para calcular o HMAC; a pasta de dados é criada com modo `0700` e o README diz isso.
 - **Autorização:** toda rota passa por `auth` antes do motor. Chave extra só enxerga seus buckets; ListBuckets devolve só os permitidos. Leitura é GET e HEAD; o resto é escrita. CopyObject e UploadPartCopy exigem leitura no bucket de `x-amz-copy-source` e escrita no de destino.
 - **Entrada:** o caminho vem de `r.URL.EscapedPath()` e nunca é normalizado nem redirecionado (`a//b`, `a/./b` e `a/../b` são chaves literais); nome de bucket e chave validados em `core`; XML com limite de 4 MiB; DeleteObjects até 1000 chaves; até 10000 partes; PUT simples até 5 GiB; cabeçalhos até 64 KiB; `ReadHeaderTimeout` de 10 s.
 - **Disco:** nenhum caminho deriva de entrada do cliente.
-- **Console:** cookie `HttpOnly`, `SameSite=Strict` e `Secure` sob TLS; cabeçalho `X-Balde-CSRF` exigido em toda alteração; limite de tentativas de login por endereço; `Content-Security-Policy: default-src 'self'`; nenhum recurso externo; nomes de objeto inseridos com `textContent`; download com `attachment` e `nosniff`. Padrão de escuta: `127.0.0.1`.
+- **Console:** cookie `HttpOnly`, `SameSite=Strict` e `Secure` sob TLS; cabeçalho `X-Blobyard-CSRF` exigido em toda alteração; limite de tentativas de login por endereço; `Content-Security-Policy: default-src 'self'`; nenhum recurso externo; nomes de objeto inseridos com `textContent`; download com `attachment` e `nosniff`. Padrão de escuta: `127.0.0.1`.
 - **Log:** `slog` em JSON. Nunca registra `Authorization`, segredo nem a query de URL assinada.
 - **TLS:** `--tls-cert` e `--tls-key`. Atrás de proxy reverso, o proxy tem de preservar `Host`; cabeçalhos `X-Forwarded-*` não são usados para nada.
 
@@ -218,7 +218,7 @@ Custo medido nesta máquina (`docs/prototipo/fsync`): criar, sincronizar, renome
 
 | Flag ou variável | Padrão | Efeito |
 |---|---|---|
-| `BALDE_ROOT_ACCESS_KEY`, `BALDE_ROOT_SECRET_KEY` | obrigatórias | Chave raiz. Segredo com 16 caracteres ou mais |
+| `BLOBYARD_ROOT_ACCESS_KEY`, `BLOBYARD_ROOT_SECRET_KEY` | obrigatórias | Chave raiz. Segredo com 16 caracteres ou mais |
 | `--data` | obrigatória | Pasta de dados |
 | `--listen` | `:9000` | API S3 |
 | `--console` | `127.0.0.1:9001` | Console. Vazio desliga |

@@ -83,23 +83,23 @@ func TestBuckets(t *testing.T) {
 func TestLatestIsTheLastWrittenEvenWhenTheClockGoesBack(t *testing.T) {
 	opened := openIndex(t)
 	now := time.Now()
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", now) })
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", now) })
 	for _, version := range []Version{
 		{ID: "old", Modified: now, Size: 10},
 		{ID: "new", Modified: now.Add(-time.Hour), Size: 5},
 	} {
-		update(t, opened, func(tx *Tx) error { return tx.AddVersion("balde", "k", &version) })
+		update(t, opened, func(tx *Tx) error { return tx.AddVersion("bucket", "k", &version) })
 	}
 
 	err := opened.View(func(tx *Tx) error {
-		latest, err := tx.Latest("balde", "k")
+		latest, err := tx.Latest("bucket", "k")
 		if err != nil {
 			return err
 		}
 		if latest.ID != "new" {
 			t.Errorf("latest = %q, want new", latest.ID)
 		}
-		bucket, err := tx.Bucket("balde")
+		bucket, err := tx.Bucket("bucket")
 		if bucket.Objects != 2 || bucket.Bytes != 15 {
 			t.Errorf("counters = %d objects, %d bytes", bucket.Objects, bucket.Bytes)
 		}
@@ -114,18 +114,18 @@ func TestDeleteVersion(t *testing.T) {
 	opened := openIndex(t)
 	version := Version{ID: "null", Size: 7}
 	update(t, opened, func(tx *Tx) error {
-		if err := tx.CreateBucket("balde", time.Now()); err != nil {
+		if err := tx.CreateBucket("bucket", time.Now()); err != nil {
 			return err
 		}
-		return tx.AddVersion("balde", "k", &version)
+		return tx.AddVersion("bucket", "k", &version)
 	})
-	update(t, opened, func(tx *Tx) error { return tx.DeleteVersion("balde", "k", version) })
+	update(t, opened, func(tx *Tx) error { return tx.DeleteVersion("bucket", "k", version) })
 
 	err := opened.View(func(tx *Tx) error {
-		if _, err := tx.Latest("balde", "k"); !errors.Is(err, ErrNoSuchKey) {
+		if _, err := tx.Latest("bucket", "k"); !errors.Is(err, ErrNoSuchKey) {
 			t.Errorf("latest: %v, want ErrNoSuchKey", err)
 		}
-		bucket, err := tx.Bucket("balde")
+		bucket, err := tx.Bucket("bucket")
 		if bucket.Objects != 0 || bucket.Bytes != 0 {
 			t.Errorf("counters = %d objects, %d bytes", bucket.Objects, bucket.Bytes)
 		}
@@ -139,16 +139,16 @@ func TestDeleteVersion(t *testing.T) {
 func TestSeekVisitsEachKeyOnceInByteOrder(t *testing.T) {
 	opened := openIndex(t)
 	keys := []string{"a", "a\x01", "a!", "a/b", "a//b", "A", "ab", "b"}
-	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) })
+	update(t, opened, func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) })
 	for range 2 {
 		for _, key := range keys {
-			update(t, opened, func(tx *Tx) error { return tx.AddVersion("balde", key, &Version{ID: "null"}) })
+			update(t, opened, func(tx *Tx) error { return tx.AddVersion("bucket", key, &Version{ID: "null"}) })
 		}
 	}
 
 	visited := []string{}
 	err := opened.View(func(tx *Tx) error {
-		seek, err := tx.Seek("balde")
+		seek, err := tx.Seek("bucket")
 		if err != nil {
 			return err
 		}
@@ -186,13 +186,13 @@ func TestDurableViewWaitsForTheCommit(t *testing.T) {
 
 	var writing sync.WaitGroup
 	writing.Go(func() {
-		if err := opened.Batch(func(tx *Tx) error { return tx.CreateBucket("balde", time.Now()) }); !errors.Is(err, ErrUncertain) {
+		if err := opened.Batch(func(tx *Tx) error { return tx.CreateBucket("bucket", time.Now()) }); !errors.Is(err, ErrUncertain) {
 			t.Errorf("Batch() = %v, want ErrUncertain", err)
 		}
 	})
 	<-visible
 	view(t, opened, func(tx *Tx) error {
-		if _, err := tx.Bucket("balde"); err != nil {
+		if _, err := tx.Bucket("bucket"); err != nil {
 			t.Errorf("View() does not see the transaction, so the test proves nothing: %v", err)
 		}
 		return nil

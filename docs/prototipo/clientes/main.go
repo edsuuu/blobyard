@@ -43,13 +43,13 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 const (
-	accessKey = "BALDEPROTOKEY"
-	secretKey = "balde-proto-secret-nao-e-segredo"
+	accessKey = "BLOBYARDPROTOKEY"
+	secretKey = "blobyard-proto-secret-nao-e-segredo"
 	region    = "us-east-1"
 )
 
@@ -411,7 +411,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 
 func selfSigned(dir string) (tls.Certificate, string) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "balde-proto"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"localhost"}}
+	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "blobyard-proto"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, DNSNames: []string{"localhost"}}
 	der, _ := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 	kb, _ := x509.MarshalECPrivateKey(key)
@@ -444,7 +444,7 @@ func goSDK(endpoint, ca string) {
 		}
 		fmt.Printf("  go-sdk %-34s %s\n", what, st)
 	}
-	data := bytes.Repeat([]byte("balde é um balde. "), 9000) // ~170 KiB
+	data := bytes.Repeat([]byte("blobyard é um pátio. "), 9000) // ~170 KiB
 	_, err := cl.CreateBucket(ctx, &s3.CreateBucketInput{Bucket: aws.String("b")})
 	check("CreateBucket", err)
 	_, err = cl.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String("b"), Key: aws.String("go/seek ável+é.txt"), Body: bytes.NewReader(data)})

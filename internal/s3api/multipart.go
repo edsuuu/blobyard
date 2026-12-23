@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
@@ -23,7 +23,7 @@ func (c *call) uploadID() string {
 func (c *call) checksumAlgorithm() (string, error) {
 	algorithm := strings.ToLower(c.Header.Get(checksumAlgorithm))
 	if algorithm != "" && core.NewChecksum(algorithm) == nil {
-		return "", errNotImplemented.withMessage("O balde não calcula o checksum " + algorithm + ".")
+		return "", errNotImplemented.withMessage("O blobyard não calcula o checksum " + algorithm + ".")
 	}
 	return algorithm, nil
 }

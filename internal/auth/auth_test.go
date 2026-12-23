@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 func openIndex(t *testing.T) *index.Index {
@@ -26,10 +26,10 @@ func TestNewRoot(t *testing.T) {
 		secret    string
 		mentions  string
 	}{
-		{name: "valid", accessKey: "BALDETESTE", secret: "balde-teste-segredo"},
-		{name: "no access key", secret: "balde-teste-segredo", mentions: "BALDE_ROOT_ACCESS_KEY"},
-		{name: "no secret", accessKey: "BALDETESTE", mentions: "BALDE_ROOT_SECRET_KEY"},
-		{name: "short secret", accessKey: "BALDETESTE", secret: "123456789012345", mentions: "16"},
+		{name: "valid", accessKey: "BLOBYARDTESTE", secret: "blobyard-teste-segredo"},
+		{name: "no access key", secret: "blobyard-teste-segredo", mentions: "BLOBYARD_ROOT_ACCESS_KEY"},
+		{name: "no secret", accessKey: "BLOBYARDTESTE", mentions: "BLOBYARD_ROOT_SECRET_KEY"},
+		{name: "short secret", accessKey: "BLOBYARDTESTE", secret: "123456789012345", mentions: "16"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -45,18 +45,18 @@ func TestNewRoot(t *testing.T) {
 }
 
 func TestSecret(t *testing.T) {
-	root, err := NewRoot("BALDETESTE", "balde-teste-segredo")
+	root, err := NewRoot("BLOBYARDTESTE", "blobyard-teste-segredo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	keys := New(root, openIndex(t))
-	if secret, err := keys.Secret("BALDETESTE"); err != nil || secret != "balde-teste-segredo" {
+	if secret, err := keys.Secret("BLOBYARDTESTE"); err != nil || secret != "blobyard-teste-segredo" {
 		t.Errorf("Secret() = %q, %v", secret, err)
 	}
 	if _, err := keys.Secret("OUTRA"); !errors.Is(err, ErrUnknownKey) {
 		t.Errorf("err = %v, want ErrUnknownKey", err)
 	}
-	if err := keys.Authorize("OUTRA", "balde", Read); !errors.Is(err, ErrDenied) {
+	if err := keys.Authorize("OUTRA", "bucket", Read); !errors.Is(err, ErrDenied) {
 		t.Errorf("err = %v, want ErrDenied", err)
 	}
 }

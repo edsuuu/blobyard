@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-export const temporaryFolder = () => mkdtempSync('/private/tmp/balde-');
+export const temporaryFolder = () => mkdtempSync('/private/tmp/blobyard-');
 export const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export class Browser {

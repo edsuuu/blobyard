@@ -2,7 +2,7 @@
 # AWS CLI em HTTPS, onde o corpo vai em aws-chunked com checksum em trailer, e URL assinada com curl.
 source "$(dirname "$0")/env.sh"
 
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=balde teste" \
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=blobyard teste" \
   -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" \
   -keyout "$work_dir/key.pem" -out "$work_dir/ca.pem" 2>/dev/null
 export AWS_CA_BUNDLE="$work_dir/ca.pem" AWS_SCHEME=https

@@ -1,5 +1,5 @@
-// Grava os prints e o vídeo da página com o console de um balde de verdade e dados fictícios.
-// Uso: node qa/gravar.mjs. Precisa do Chrome e do ffmpeg; BALDE_BIN reaproveita um binário pronto.
+// Grava os prints e o vídeo da página com o console de um blobyard de verdade e dados fictícios.
+// Uso: node qa/gravar.mjs. Precisa do Chrome e do ffmpeg; BLOBYARD_BIN reaproveita um binário pronto.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -226,9 +226,9 @@ async function damage(binary) {
 }
 
 async function run() {
-  const binary = process.env.BALDE_BIN ?? join(work, 'balde');
-  if (!process.env.BALDE_BIN) {
-    execFileSync('go', ['build', '-p=2', '-o', binary, './cmd/balde'], { cwd: root, stdio: 'inherit', env: { ...process.env, GOMAXPROCS: '2' } });
+  const binary = process.env.BLOBYARD_BIN ?? join(work, 'blobyard');
+  if (!process.env.BLOBYARD_BIN) {
+    execFileSync('go', ['build', '-p=2', '-o', binary, './cmd/blobyard'], { cwd: root, stdio: 'inherit', env: { ...process.env, GOMAXPROCS: '2' } });
   }
   server = await startServer(binary, data);
   browser = await Browser.launch();

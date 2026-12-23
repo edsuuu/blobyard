@@ -236,7 +236,7 @@ async function leaveOnlyWhenClosed() {
   const sessionStatus = () => browser.evaluate(`fetch('/api/session').then((response) => response.status)`);
   // Entrar em outra aba troca o cookie e deixa esta com o token anti-CSRF antigo.
   const login = JSON.stringify({ accessKey, secretKey });
-  assert.equal(await browser.evaluate(`fetch('/api/session', { method: 'POST', headers: { 'X-Balde-CSRF': 'login' }, body: ${JSON.stringify(login)} }).then((response) => response.status)`), 200);
+  assert.equal(await browser.evaluate(`fetch('/api/session', { method: 'POST', headers: { 'X-Blobyard-CSRF': 'login' }, body: ${JSON.stringify(login)} }).then((response) => response.status)`), 200);
   await activate('Sair');
   await sees('Você ainda não saiu');
   await screens('sair-recusado');
@@ -258,9 +258,9 @@ async function leaveOnlyWhenClosed() {
 }
 
 async function run() {
-  const binary = process.env.BALDE_BIN ?? join(work, 'balde');
-  if (!process.env.BALDE_BIN) {
-    execFileSync('go', ['build', '-p=2', '-o', binary, './cmd/balde'], { cwd: root, stdio: 'inherit', env: { ...process.env, GOMAXPROCS: '2' } });
+  const binary = process.env.BLOBYARD_BIN ?? join(work, 'blobyard');
+  if (!process.env.BLOBYARD_BIN) {
+    execFileSync('go', ['build', '-p=2', '-o', binary, './cmd/blobyard'], { cwd: root, stdio: 'inherit', env: { ...process.env, GOMAXPROCS: '2' } });
   }
   mkdirSync(downloads);
   if (process.env.CAPTURE) {
@@ -420,7 +420,7 @@ async function run() {
   assert.ok(await browser.evaluate(`document.activeElement.click(), !document.body.innerHTML.includes(${JSON.stringify(secret)})`), 'o segredo continuou na página depois de fechar');
   await dialogClosed();
   await screens('chaves');
-  await activate(/^Revogar BALDE/);
+  await activate(/^Revogar BLOBYARD/);
   await activate('Revogar chave');
   await sees('Nenhuma chave extra');
 
@@ -461,10 +461,10 @@ async function run() {
 
   await stopServer(server);
   await goTo('Chaves', 'Não deu para carregar');
-  await sees('Não foi possível falar com o balde');
+  await sees('Não foi possível falar com o blobyard');
   await screens('erro');
   await activate('Tentar de novo');
-  await sees('Não foi possível falar com o balde');
+  await sees('Não foi possível falar com o blobyard');
   await activate('Sair');
   await sees('Você ainda não saiu');
 

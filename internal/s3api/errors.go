@@ -4,9 +4,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 type apiError struct {
@@ -52,7 +52,7 @@ var (
 	errPreconditionFailed                = &apiError{code: "PreconditionFailed", status: http.StatusPreconditionFailed, message: "Uma das condições da requisição não foi atendida."}
 	errMethodNotAllowed                  = &apiError{code: "MethodNotAllowed", status: http.StatusMethodNotAllowed, message: "O método não vale para este recurso."}
 	errMalformedXML                      = &apiError{code: "MalformedXML", status: http.StatusBadRequest, message: "O XML enviado não é válido."}
-	errNotImplemented                    = &apiError{code: "NotImplemented", status: http.StatusNotImplemented, message: "O balde não oferece esta operação."}
+	errNotImplemented                    = &apiError{code: "NotImplemented", status: http.StatusNotImplemented, message: "O blobyard não oferece esta operação."}
 	errInternal                          = &apiError{code: "InternalError", status: http.StatusInternalServerError, message: "Erro interno. O log do servidor tem o detalhe."}
 	errServiceUnavailable                = &apiError{code: "ServiceUnavailable", status: http.StatusServiceUnavailable, message: "O servidor não está aceitando escritas."}
 	errSlowDown                          = &apiError{code: "SlowDown", status: http.StatusServiceUnavailable, message: "Tente de novo em instantes."}

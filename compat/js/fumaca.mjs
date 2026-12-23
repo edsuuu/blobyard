@@ -1,10 +1,10 @@
-// Primeiro contato do AWS SDK for JavaScript v3 com o balde. Quem roda é compat/go/fumaca_test.go.
+// Primeiro contato do AWS SDK for JavaScript v3 com o blobyard. Quem roda é compat/go/fumaca_test.go.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { CreateBucketCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-const client = new S3Client({ endpoint: process.env.BALDE_ENDPOINT, region: "us-east-1", forcePathStyle: true });
+const client = new S3Client({ endpoint: process.env.BLOBYARD_ENDPOINT, region: "us-east-1", forcePathStyle: true });
 const Bucket = "fumaca-js";
 const content = randomBytes(300_000);
 
@@ -17,7 +17,7 @@ assert.deepEqual(Buffer.from(await received.Body.transformToByteArray()), conten
 assert.equal(received.ContentEncoding, "gzip");
 assert.deepEqual(received.Metadata, { dono: "x" });
 
-// A URL traz na query o checksum de um corpo vazio; o balde não pode conferir o corpo contra ele.
+// A URL traz na query o checksum de um corpo vazio; o blobyard não pode conferir o corpo contra ele.
 const putURL = await getSignedUrl(client, new PutObjectCommand({ Bucket, Key: "assinada" }), { expiresIn: 60 });
 assert.match(putURL, /x-amz-checksum-crc32=AAAAAA%3D%3D/);
 const sent = await fetch(putURL, { method: "PUT", body: content });
@@ -32,7 +32,7 @@ const adulterated = await fetch(getURL.replace("assinada", "outra"));
 assert.equal(adulterated.status, 403);
 assert.match(await adulterated.text(), /SignatureDoesNotMatch/);
 
-// Metadado em URL assinada só vale como cabeçalho; na query, o balde recusa em vez de perder.
+// Metadado em URL assinada só vale como cabeçalho; na query, o blobyard recusa em vez de perder.
 const described = new PutObjectCommand({ Bucket, Key: "descrita", Metadata: { dono: "x" } });
 const hoisted = await fetch(await getSignedUrl(client, described), { method: "PUT", body: content });
 assert.equal(hoisted.status, 501);

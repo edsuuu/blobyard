@@ -1,4 +1,4 @@
-module github.com/edsuuu/balde/compat
+module github.com/edsuuu/blobyard/compat
 
 go 1.27.5
 

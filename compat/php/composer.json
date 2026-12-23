@@ -1,6 +1,6 @@
 {
-    "name": "edsuuu/balde-compat-php",
-    "description": "Teste do balde com o AWS SDK for PHP v3",
+    "name": "edsuuu/blobyard-compat-php",
+    "description": "Teste do blobyard com o AWS SDK for PHP v3",
     "type": "project",
     "license": "Apache-2.0",
     "require": {

@@ -1,8 +1,8 @@
 package store
 
 import (
-	"github.com/edsuuu/balde/internal/core"
-	"github.com/edsuuu/balde/internal/index"
+	"github.com/edsuuu/blobyard/internal/core"
+	"github.com/edsuuu/blobyard/internal/index"
 )
 
 // List devolve os objetos depois de query.After.

@@ -1,6 +1,6 @@
 package store
 
-import "github.com/edsuuu/balde/internal/index"
+import "github.com/edsuuu/blobyard/internal/index"
 
 // ErrUncertain é o commit que falhou sem dar para saber se gravou; dali em diante não se escreve.
 var ErrUncertain = index.ErrUncertain

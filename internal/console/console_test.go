@@ -15,14 +15,14 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/edsuuu/balde/internal/auth"
-	"github.com/edsuuu/balde/internal/s3api"
-	"github.com/edsuuu/balde/internal/store"
+	"github.com/edsuuu/blobyard/internal/auth"
+	"github.com/edsuuu/blobyard/internal/s3api"
+	"github.com/edsuuu/blobyard/internal/store"
 )
 
 const (
-	testKey    = "BALDETESTE"
-	testSecret = "balde-teste-segredo"
+	testKey    = "BLOBYARDTESTE"
+	testSecret = "blobyard-teste-segredo"
 )
 
 type testConsole struct {
@@ -77,7 +77,7 @@ func (c *testConsole) do(method, path string, body, answer any) *http.Response {
 		c.t.Fatal(err)
 	}
 	if c.csrf != "" {
-		request.Header.Set("X-Balde-CSRF", c.csrf)
+		request.Header.Set("X-Blobyard-CSRF", c.csrf)
 	}
 	response, err := c.client.Do(request)
 	if err != nil {
@@ -174,7 +174,7 @@ func TestLoginLockHoldsAgainstParallelAttempts(t *testing.T) {
 		reader, writer := io.Pipe()
 		bodies[i] = writer
 		request := httptest.NewRequest("POST", "/api/session", reader)
-		request.Header.Set("X-Balde-CSRF", "login")
+		request.Header.Set("X-Blobyard-CSRF", "login")
 		go func() {
 			recorder := httptest.NewRecorder()
 			console.handler.ServeHTTP(recorder, request)
