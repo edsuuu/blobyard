@@ -109,7 +109,8 @@ go build -o blobyard ./cmd/blobyard
 
 export BLOBYARD_ROOT_ACCESS_KEY=admin
 export BLOBYARD_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
-echo "$BLOBYARD_ROOT_SECRET_KEY"    # guarde: é a senha do console
+# guarde o segredo: é a senha do console
+echo "$BLOBYARD_ROOT_SECRET_KEY"
 ./blobyard serve --data ./dados</code></pre>
     <p>A API S3 fica na porta 9000 e o console em <code>http://127.0.0.1:9001</code>. Nos SDKs, aponte o endpoint e ligue o estilo de caminho. Testado com os SDKs oficiais da AWS para Go, JavaScript e PHP e com o AWS CLI v1: <a href="https://github.com/edsuuu/blobyard/blob/main/docs/compatibilidade.md">matriz por operação</a>.</p>
   </section>

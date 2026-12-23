@@ -64,7 +64,7 @@ code, pre { font-family: var(--mono); }
 .copper, .wire li { --teto: var(--cobre); --vinco: color-mix(in srgb, var(--cobre), var(--fundo) 7%); color: var(--sobre-cobre); }
 
 /* Primeira dobra: o pátio ocupa a direita até a borda da janela, com as vagas pintadas no chão */
-.hero { --vaga: 72px; --fila: 44px; --passo: 56px; position: relative; display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); background: var(--metal); overflow: hidden; }
+.hero { --vaga: 72px; --fila: 44px; --passo: 56px; position: relative; isolation: isolate; display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); background: var(--metal); overflow: hidden; }
 .hero h1 { max-width: 60vw; }
 .yard {
   position: absolute; inset: 24px 0 0 auto; width: 35vw; overflow: hidden;
@@ -146,7 +146,6 @@ section:not(.run) { padding: var(--e8) var(--margem) 0; }
 
 .run { margin-top: var(--e8); padding: var(--e7) var(--margem); background: var(--metal); }
 .run pre { margin: var(--e5) 0; max-width: 100%; overflow-x: auto; padding: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-size: 14px; line-height: 1.8; }
-.run pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .limits p { margin-top: var(--e4); }
 footer { margin-top: var(--e8); padding: var(--e5) var(--margem) var(--e6); border-top: 1px solid var(--borda-forte); font-size: 14px; color: var(--texto-suave); }

@@ -30,12 +30,38 @@ async function shoot(name, clip) {
   writeFileSync(new URL(`docs/evidencias/design/${name}.webp`, root), data, 'base64');
 }
 
+// O contêiner em cobre chega pendurado no pórtico nos primeiros segundos. Com a animação parada no meio
+// do caminho, nada do pátio pode aparecer por cima da moldura do print.
+async function assertGantryStaysBehind(width, label) {
+  for (const moment of [1400, 1900, 2000, 2500]) {
+    const covered = await browser.evaluate(`(() => {
+      const moving = document.getAnimations().filter((animation) => ['carry', 'leave'].includes(animation.animationName));
+      moving.forEach((animation) => { animation.pause(); animation.currentTime = ${moment}; });
+      const { left, top, right, bottom } = document.querySelector('.shot').getBoundingClientRect();
+      let count = 0;
+      for (let x = left + 1; x < right; x += 2) {
+        for (let y = top + 1; y < Math.min(bottom, innerHeight); y += 40) {
+          count += Boolean(document.elementFromPoint(x, y)?.closest('.yard'));
+        }
+      }
+      return { count, moving: moving.length };
+    })()`);
+    assert.equal(covered.moving, 2, 'a animação do pórtico não foi achada');
+    assert.equal(covered.count, 0, `em ${width}px, tema ${label}, o pórtico cobre o print aos ${moment} ms`);
+    if (width === 1440 && moment === 1900) {
+      await shoot(`pagina-${width}-${label}-portico`, { x: 0, y: 0, width, height: 900 });
+    }
+  }
+  await browser.evaluate(`document.getAnimations().forEach((animation) => animation.finish())`);
+}
+
 async function check(width, theme, label) {
   const height = width === 375 ? 812 : 900;
   await resize(width, height);
   await media(theme, 'no-preference');
   await browser.send('Page.navigate', { url: `http://127.0.0.1:${site.address().port}/` });
-  await sleep(3500);
+  await sleep(500);
+  await assertGantryStaysBehind(width, label);
   const found = await browser.evaluate(`(async () => {
     const images = [...document.images];
     images.forEach((image) => (image.loading = 'eager'));
@@ -44,6 +70,13 @@ async function check(width, theme, label) {
   })()`);
   assert.ok(found.scroll <= width, `em ${width}px a página rola na lateral: ${found.scroll}`);
   assert.ok(found.font, 'a fonte do título não carregou');
+  const command = await browser.evaluate(`(() => {
+    const code = document.querySelector('.run pre code');
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    return { drawn: Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(code).lineHeight)), written: code.textContent.split('\\n').length };
+  })()`);
+  assert.equal(command.drawn, command.written, `em ${width}px um comando de "Rodar" quebra no meio`);
   await shoot(`pagina-${width}-${label}-dobra`, { x: 0, y: 0, width, height });
   await shoot(`pagina-${width}-${label}`, { x: 0, y: 0, width, height: found.height });
 
