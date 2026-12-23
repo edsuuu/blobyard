@@ -121,6 +121,22 @@ Em 2026-12-23, na mesma máquina, com o nome `blobyard` em tudo e o console e a 
 
 Os prints do console, os da página e um quadro por segundo do vídeo foram olhados: todos com o nome e o símbolo novos. As outras tabelas deste documento, com as medidas e os roteiros de caixa-preta, são da rodada anterior e não foram refeitas.
 
+### Depois das correções da revisão
+
+Refeito em 2026-12-23, com o código do commit `dc1e982`.
+
+| Comando | Resultado |
+|---|---|
+| `go test -race -count=1 -v ./...` | 401 `PASS`, 0 `FAIL`, 0 `SKIP` |
+| `make ci` | saída 0 |
+| `make matriz` | saída 0, com os testes em 449 s; `docs/compatibilidade.md` regenerado sem diferença |
+| `node qa/console.mjs` | ok; reprova com o `yard.js` anterior e sem a margem do aviso de erro |
+| `node qa/pagina.mjs` | ok; reprova sem o `isolation` da primeira dobra e com a quebra de linha nos comandos |
+| `node qa/contraste.mjs` | 62 pares ok |
+| `make site-check MEDIA=1` | 23 recursos, 17 mídias |
+
+Foram regravados os prints `erro-*` e `pagina-*`. Os de `site/media` e o vídeo não mostram nada do que mudou e ficaram como estavam.
+
 ## Observações
 
 Para o dev. Nenhuma entrega dado errado.

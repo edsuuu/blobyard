@@ -287,3 +287,9 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 7. **Tokens:** entraram `--aco`, `--nervura`, `--sobre-aco`, `--pintura` e `--mov-patio`; saíram os do desenho anterior e a textura de zinco.
 8. **Na página, o pátio da primeira dobra é o bucket do print logo abaixo**: mesmos objetos, mesma ordem e mesma escala, com o mesmo contêiner em cobre. Quem mudar os dados de `qa/gravar.mjs` muda também o `.yard` de `site/index.html`.
 9. **`qa/pagina.mjs` entrou** porque os prints da página não tinham roteiro. Confere rolagem lateral, imagens, fonte e movimento reduzido em 375, 768 e 1440 px nos dois temas; com `CAPTURE=1`, grava os prints.
+
+## 2026-12-23, correções da revisão da mudança de nome
+
+1. **O contêiner aceso é calculado do estado da linha, não do último evento.** Cada evento de ponteiro ou de foco pergunta se a linha ou o contêiner está com `:hover` ou `:focus-within`. Corrigir só a saída do ponteiro deixaria o caso inverso: o foco sair com o ponteiro ainda na linha.
+2. **Os comandos de "Rodar" nunca quebram**, em nenhuma largura: a regra de quebra saiu e o bloco rola na lateral quando não cabe. O aviso sobre a senha virou uma linha própria antes do `echo`, porque no fim da linha ficaria escondido no celular.
+3. **`qa/pagina.mjs` para a animação do pórtico em quatro momentos** e exige que nada do pátio cubra o print. O quadro de 1900 ms em 1440 px fica gravado em `pagina-1440-*-portico.webp`.
