@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system do console · balde</title>
+<link rel="stylesheet" href="../internal/console/web/app.css">
+<style>
+  main { max-width: 960px; margin: 0 auto; display: grid; gap: var(--e6); }
+  section { display: grid; gap: var(--e3); min-width: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--e2); }
+  .swatch { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); overflow: hidden; }
+  .swatch i { display: block; height: 48px; }
+  .swatch code { display: block; padding: var(--e1) var(--e2); font-size: var(--t-1); overflow-wrap: anywhere; }
+  .sample { min-height: 120px; border: 1px solid var(--borda-forte); border-radius: var(--raio); }
+  .gauge { width: 160px; height: 176px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Almoxarifado, o design system do console</h1>
+    <p class="suave">Esta página usa o mesmo CSS do console (<code>internal/console/web/app.css</code>): o que muda lá muda aqui. Claro e escuro seguem o sistema. Direção: neutros de chapa galvanizada, cobre só no que age.</p>
+  </header>
+
+  <section>
+    <h2>Cores</h2>
+    <div class="swatches" id="colors"></div>
+  </section>
+
+  <section>
+    <h2>Tipografia, espaços, raio e movimento</h2>
+    <p style="font-size: var(--t4); font-weight: 800; letter-spacing: -0.045em">balde</p>
+    <h1>Título de tela, 28 px</h1>
+    <h2>Título de seção, 16 px</h2>
+    <p>Texto corrido em fonte do sistema, 14 px. <span class="suave">Texto suave para apoio.</span></p>
+    <p class="mono">chave/de-um-objeto.tar.zst · 9,8 MiB · 0123456789</p>
+    <pre class="command" id="scales"></pre>
+  </section>
+
+  <section>
+    <h2>Controles</h2>
+    <div class="actions">
+      <button class="primary">Ação principal</button>
+      <button>Secundária</button>
+      <button class="quiet">Discreta</button>
+      <button class="quiet danger">Apagar</button>
+      <button disabled>Ocupada</button>
+      <a href="#colors">Link</a>
+    </div>
+    <label class="field">Campo <input><small>Ajuda e exemplo abaixo do campo, nunca dentro.</small></label>
+    <label class="check"><input type="checkbox" checked> Mostrar versões</label>
+    <pre class="command">&lt;button class="primary">Ação principal&lt;/button>
+&lt;button class="quiet danger">Apagar&lt;/button>
+&lt;label class="field">Campo &lt;input>&lt;small>Ajuda&lt;/small>&lt;/label></pre>
+  </section>
+
+  <section>
+    <h2>Lista</h2>
+    <div class="sheet">
+      <table>
+        <caption class="sr">Exemplo de lista de objetos</caption>
+        <thead><tr><th scope="col">Nome</th><th scope="col">Versão</th><th scope="col" class="num">Tamanho</th></tr></thead>
+        <tbody>
+          <tr><td class="name">banco/2026-12-22.sql.gz</td><td data-label="Versão"><span class="tag ok">Atual</span></td><td class="num" data-label="Tamanho">2,3 MiB</td></tr>
+          <tr><td class="name">relatorio-com-um-nome-bem-comprido-sem-espaco-nenhum-para-quebrar.pdf</td><td data-label="Versão"><span class="tag warn">Suspenso</span> <span class="tag bad">Com dano</span> <span class="tag plain">Desligado</span></td><td class="num" data-label="Tamanho">12 KiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="suave">Em folha com até 820 px, cada linha vira uma ficha. <code>td.name</code> é o nome, <code>data-label</code> é o rótulo da ficha.</p>
+  </section>
+
+  <section>
+    <h2>Estados: vazio, carregando, erro e sucesso</h2>
+    <div class="sheet state"><h2>Bucket vazio</h2><p>Use "Enviar arquivos".</p></div>
+    <div class="sheet loading" aria-busy="true" aria-label="Carregando"><span></span><span></span><span></span></div>
+    <div class="notice bad"><p>Não foi possível falar com o balde. Confira se o servidor está no ar.</p></div>
+    <div class="notice warn"><p>Escrita suspensa: o que já está gravado continua sendo lido.</p></div>
+    <div><div class="toast" style="display: inline-block">Arquivo enviado.</div></div>
+    <pre class="command">&lt;div class="sheet state">  &lt;div class="sheet loading" aria-busy="true">  &lt;div class="notice bad" role="alert"></pre>
+  </section>
+
+  <section>
+    <h2>Chapa e balde</h2>
+    <div class="plate sample"></div>
+    <p class="suave">A textura são os cristais do zinco (<code>spangle.svg</code>). Aberta direto do disco, sem servidor, o navegador pode recusar a máscara e mostrar só a cor lisa.</p>
+    <div id="demo">
+      <svg class="gauge" viewBox="0 0 100 110" role="img" aria-label="Disco 58% ocupado">
+        <clipPath id="clip"><path d="M12 18H88L78.5 101Q78 106 72 106H28Q22 106 21.5 101Z"/></clipPath>
+        <path class="bucket-wall" fill-opacity="0" d="M12 18C20-5 80-5 88 18"/>
+        <path class="bucket-wall" d="M12 18H88L78.5 101Q78 106 72 106H28Q22 106 21.5 101Z"/>
+        <g clip-path="url(#clip)"><rect class="bucket-level" x="0" y="55" width="100" height="51"/></g>
+        <path class="bucket-rim" d="M10 18H90"/>
+      </svg>
+    </div>
+    <div class="actions"><button id="replay">Repetir</button><span class="suave">O nível sobe em 600 ms; com movimento reduzido, aparece pronto.</span></div>
+  </section>
+</main>
+<script>
+  const style = getComputedStyle(document.documentElement);
+  const value = (name) => style.getPropertyValue(name).trim();
+  for (const name of ['fundo', 'superficie', 'metal', 'metal-luz', 'texto', 'texto-suave', 'borda', 'borda-forte', 'cobre', 'sobre-cobre', 'ok', 'perigo', 'aviso', 'nivel']) {
+    const swatch = document.createElement('div');
+    swatch.className = 'swatch';
+    swatch.innerHTML = `<i style="background: var(--${name})"></i><code>--${name} ${value(`--${name}`)}</code>`;
+    document.getElementById('colors').append(swatch);
+  }
+  document.getElementById('scales').textContent = ['t-1', 't0', 't1', 't2', 't3', 't4', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'raio', 'linha', 'alvo', 'foco', 'mov', 'mov-nivel']
+    .map((name) => `--${name}: ${value(`--${name}`)};`).join('\n');
+  document.getElementById('replay').addEventListener('click', () => {
+    const demo = document.getElementById('demo');
+    demo.innerHTML = demo.innerHTML;
+  });
+</script>
+</body>
+</html>

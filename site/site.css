@@ -1,0 +1,135 @@
+/* Mesma paleta do console (internal/console/web/app.css); qa/site.mjs confere. */
+:root {
+  --fundo: #F4F5F6;      --superficie: #FFFFFF;
+  --metal: #DCE1E5;      --metal-luz: #E9ECEF;
+  --texto: #1B1F23;      --texto-suave: #56606B;
+  --borda: #D5DAE0;      --borda-forte: #737D88;
+  --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
+  --ok: #1F7A45;         --perigo: #B3261E;
+  --titulo: "National Park", system-ui, sans-serif;
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 64px; --e8: 112px;
+  --raio: 6px;
+  --margem: max(var(--e4), (100vw - 1160px) / 2);
+  --mov: 320ms cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #111417;    --superficie: #1A1F24;
+    --metal: #232A31;    --metal-luz: #2A323A;
+    --texto: #E6E9EC;    --texto-suave: #9AA4AE;
+    --borda: #2C333B;    --borda-forte: #76818D;
+    --cobre: #F08A4B;    --sobre-cobre: #111417;
+    --ok: #5CC98A;       --perigo: #F2857D;
+  }
+}
+@font-face { font-family: "National Park"; src: url(fontes/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 17px/1.6 var(--fonte); overflow-x: clip; }
+h1, h2, .brand { font-family: var(--titulo); font-weight: 800; line-height: 1.02; }
+h1, h2 { margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(48px, 10vw, 128px); letter-spacing: -0.02em; max-width: 9em; }
+h2 { font-size: clamp(32px, 4.5vw, 56px); }
+p { margin: 0; max-width: 62ch; }
+a { color: var(--cobre); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--cobre); outline-offset: 3px; }
+img, video { display: block; width: 100%; height: auto; }
+/* Os prints têm sobra embaixo da lista: a página mostra só a parte com conteúdo */
+.shot img, .wide img, .buckets img { aspect-ratio: 1440 / 460; object-fit: cover; object-position: top; }
+figure { margin: 0; }
+figcaption { margin-top: var(--e3); font-size: 15px; color: var(--texto-suave); }
+code, pre { font-family: var(--mono); }
+[hidden] { display: none !important; }
+.skip { position: absolute; left: var(--e2); top: -80px; z-index: 2; padding: var(--e2) var(--e3); background: var(--superficie); }
+.skip:focus { top: var(--e2); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e4); padding: var(--e3) var(--margem); background: var(--superficie); border-bottom: 1px solid var(--borda-forte); }
+.brand { display: flex; align-items: center; gap: var(--e2); min-height: 44px; font-size: 28px; color: var(--texto); text-decoration: none; }
+.brand img { width: 28px; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 var(--e4); }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto); font-weight: 600; font-size: 15px; text-decoration: none; }
+.top nav a:hover { color: var(--cobre); text-decoration: underline; }
+
+/* Chapa galvanizada: os cristais do zinco, como no console */
+.plate { position: relative; isolation: isolate; background: var(--metal); }
+.plate::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--metal-luz); mask: url(spangle.svg); }
+
+.hero { display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); }
+.lead { font-size: clamp(18px, 2vw, 22px); max-width: 46ch; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--e3); }
+.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font-weight: 700; text-decoration: none; }
+.button:hover { border-color: var(--texto); }
+.button.primary { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
+
+/* A imagem do console sai da chapa com o aro de cobre do balde */
+.shot { margin: calc(-1 * var(--e8)) var(--margem) 0; }
+.lid { position: relative; border: 1px solid var(--borda-forte); border-top: 8px solid var(--cobre); border-radius: var(--raio); overflow: hidden; background: var(--superficie); }
+
+section:not(.run) { padding: var(--e8) var(--margem) 0; }
+.intro { margin-top: var(--e4); }
+
+/* Segmento: a régua do formato em disco */
+.flip { display: flex; align-items: center; gap: var(--e3); width: fit-content; max-width: 100%; min-height: 48px; margin-top: var(--e5); padding: var(--e2) var(--e4); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-weight: 700; cursor: pointer; }
+.flip input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--cobre); }
+.row-label { margin: var(--e5) 0 var(--e2); font-weight: 700; font-size: 15px; }
+.on-disk, .wire { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font: 700 13px/1.3 var(--mono); }
+.on-disk { grid-template-columns: 7em repeat(3, minmax(0, 4fr) minmax(0, 1.4fr)); }
+.wire { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.on-disk li, .wire li { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 72px; border: 1px solid var(--borda-forte); background: var(--superficie); text-align: center; }
+.on-disk .header { background: var(--metal); }
+.on-disk .hash { writing-mode: vertical-rl; background: var(--texto); color: var(--fundo); font-weight: 400; }
+.on-disk .block, .wire li { transition: background var(--mov), color var(--mov), border-color var(--mov), transform var(--mov), opacity var(--mov); }
+.wire li { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
+.wire .two { transition-delay: 90ms; }
+.wire .three { transition-delay: 180ms; }
+.verdict { margin-top: var(--e4); padding-left: var(--e4); border-left: 4px solid var(--ok); }
+.verdict.bad { display: none; border-color: var(--perigo); }
+.segment:has(.flip input:checked) .on-disk .block.two { background: var(--perigo); border-color: var(--perigo); color: var(--superficie); transform: translateY(-8px); }
+.segment:has(.flip input:checked) .wire :is(.two, .three) { background: transparent; border: 2px dashed var(--borda-forte); color: var(--texto-suave); text-decoration: line-through; transform: translateX(12px); }
+.segment:has(.flip input:checked) .verdict.good { display: none; }
+.segment:has(.flip input:checked) .verdict.bad { display: block; }
+
+/* Console: uma imagem grande e, abaixo, a saúde e os buckets lado a lado em tamanho real:
+   os prints de 768 e 375 px cabem nas 8 e 4 colunas sem encolher */
+.console { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--e5); align-content: start; }
+.console > * { grid-column: 1 / -1; }
+.console figure { margin-top: var(--e6); }
+.console img { border: 1px solid var(--borda-forte); border-radius: var(--raio); }
+.console .health { grid-column: 1 / span 8; }
+.console .buckets { grid-column: 9 / -1; margin-top: var(--e8); align-self: start; }
+.console .buckets img { aspect-ratio: 375 / 736; }
+/* Em um tablet não cabem lado a lado: cada um ocupa a linha, e os buckets voltam ao print largo */
+@media (max-width: 1000px) {
+  .console .health, .console .buckets { grid-column: 1 / -1; margin-top: var(--e6); }
+  .console .buckets img { aspect-ratio: 1440 / 460; }
+}
+
+.film video { margin-top: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); }
+
+.run { margin-top: var(--e8); padding: var(--e7) var(--margem); }
+.run pre { margin: var(--e5) 0; max-width: 100%; overflow-x: auto; padding: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-size: 14px; line-height: 1.8; }
+.run pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.limits p { margin-top: var(--e4); }
+footer { margin-top: var(--e8); padding: var(--e5) var(--margem) var(--e6); border-top: 1px solid var(--borda-forte); font-size: 14px; color: var(--texto-suave); }
+
+/* Tela estreita: os prints são os de 375 px, na largura da coluna, cortados em baixo num vão entre linhas. A saúde vai inteira. */
+@media (max-width: 700px) {
+  :root { --e7: 40px; --e8: 72px; }
+  .shot img { aspect-ratio: 375 / 750; }
+  .wide img { aspect-ratio: 375 / 744; }
+  .console .buckets img { aspect-ratio: 375 / 736; }
+  .on-disk { grid-template-columns: minmax(0, 4fr) minmax(0, 1.4fr); }
+  .on-disk li { min-height: 56px; }
+  .on-disk .hash { writing-mode: horizontal-tb; }
+  .on-disk .header { grid-column: 1 / -1; min-height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}

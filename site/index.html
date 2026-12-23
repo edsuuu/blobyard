@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>balde: armazenamento S3 no seu próprio servidor</title>
+<meta name="description" content="Um binário Go que fala S3, confere cada bloco em toda leitura e traz um console web. Para um servidor, um disco.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/national-park-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="top">
+  <a class="brand" href="#conteudo"><img src="favicon.svg" alt="" width="28" height="28">balde</a>
+  <nav aria-label="Seções">
+    <a href="#bloco">Como guarda</a>
+    <a href="#console">Console</a>
+    <a href="#rodar">Rodar</a>
+    <a href="https://github.com/edsuuu/balde">GitHub</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <div class="hero plate">
+    <h1>S3 no seu próprio disco</h1>
+    <p class="lead">Um binário em Go para guardar backups, envios de aplicação e artefatos de build em um servidor só. Cada bloco é conferido em toda leitura.</p>
+    <p class="actions"><a class="button primary" href="#rodar">Rodar agora</a> <a class="button" href="https://github.com/edsuuu/balde">Ver o código</a></p>
+  </div>
+  <figure class="shot lid">
+    <picture>
+      <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/objetos-375-escuro.webp" width="375" height="812">
+      <source media="(max-width: 700px)" srcset="media/objetos-375-claro.webp" width="375" height="812">
+      <source media="(prefers-color-scheme: dark)" srcset="media/objetos-escuro.png">
+      <img src="media/objetos-claro.png" width="1440" height="900" alt="Console do balde no bucket backups: as pastas banco e sites, dois arquivos com tamanho e data, e as ações baixar, gerar link e apagar.">
+    </picture>
+  </figure>
+
+  <section id="bloco" class="segment">
+    <h2>Byte trocado não passa por bom</h2>
+    <p class="intro">No disco, cada bloco de 1 MiB é seguido do SHA-256 dele. A leitura confere o bloco antes de entregar. Estrague um e veja o que o cliente recebe.</p>
+    <label class="flip"><input type="checkbox"> Trocar um byte do bloco 2 no disco</label>
+    <p class="row-label" id="no-disco">Arquivo no disco</p>
+    <ol class="on-disk" aria-labelledby="no-disco">
+      <li class="header">cabeçalho</li>
+      <li class="block one">bloco 1</li><li class="hash one">SHA-256</li>
+      <li class="block two">bloco 2</li><li class="hash two">SHA-256</li>
+      <li class="block three">bloco 3</li><li class="hash three">SHA-256</li>
+    </ol>
+    <p class="row-label" id="no-get">O que chega no GET</p>
+    <ol class="wire" aria-labelledby="no-get">
+      <li class="one">bloco 1</li><li class="two">bloco 2</li><li class="three">bloco 3</li>
+    </ol>
+    <div aria-live="polite">
+      <p class="verdict good">Os três blocos conferem e o objeto chega inteiro.</p>
+      <p class="verdict bad">O hash do bloco 2 não bate. O balde corta a conexão depois do bloco 1: o cliente recebe um corpo incompleto, sem o byte errado, e o objeto aparece na tela de saúde. Quem conserta é o seu backup.</p>
+    </div>
+  </section>
+
+  <section id="console" class="console">
+    <h2>O console vem dentro do binário</h2>
+    <p class="intro">Criar bucket, enviar, baixar, gerar link com prazo, criar chave restrita a um bucket e ver a saúde do disco, pelo mouse ou só pelo teclado.</p>
+    <figure class="wide">
+      <picture>
+        <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/versoes-375-escuro.webp" width="375" height="812">
+        <source media="(max-width: 700px)" srcset="media/versoes-375-claro.webp" width="375" height="812">
+        <source media="(prefers-color-scheme: dark)" srcset="media/versoes-escuro.png">
+        <img src="media/versoes-claro.png" width="1440" height="900" loading="lazy" alt="Lista de versões: três versões de notas.txt, a atual marcada, e as antigas com os botões baixar, restaurar e apagar.">
+      </picture>
+      <figcaption>Versões guardadas: a anterior volta a ser a atual com um botão.</figcaption>
+    </figure>
+    <figure class="health">
+      <picture>
+        <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="media/saude-375-escuro.webp" width="375" height="1548">
+        <source media="(max-width: 700px)" srcset="media/saude-375-claro.webp" width="375" height="1548">
+        <source media="(prefers-color-scheme: dark)" srcset="media/saude-768-escuro.webp">
+        <img src="media/saude-768-claro.webp" width="768" height="887" loading="lazy" alt="Tela de saúde: balde desenhado com o nível de ocupação do disco, última verificação, um objeto com dano e um envio pendente.">
+      </picture>
+      <figcaption>Saúde: espaço, última verificação, objetos com dano e envios pela metade.</figcaption>
+    </figure>
+    <figure class="buckets">
+      <picture>
+        <source media="(max-width: 700px) and (prefers-color-scheme: dark), (min-width: 1001px) and (prefers-color-scheme: dark)" srcset="media/buckets-375-escuro.webp" width="375" height="812">
+        <source media="(max-width: 700px), (min-width: 1001px)" srcset="media/buckets-375-claro.webp" width="375" height="812">
+        <source media="(prefers-color-scheme: dark)" srcset="media/buckets-escuro.png">
+        <img src="media/buckets-claro.png" width="1440" height="900" loading="lazy" alt="Lista de buckets com estado do versionamento, número de versões, tamanho e data de criação.">
+      </picture>
+      <figcaption>Buckets, com o versionamento ligado ou desligado em cada um.</figcaption>
+    </figure>
+  </section>
+
+  <section class="film">
+    <h2>Do bucket ao link assinado</h2>
+    <video controls preload="metadata" width="1440" height="900" poster="media/objetos-claro.png" aria-label="Gravação do console: criar um bucket, enviar um arquivo e gerar o link assinado">
+      <source src="media/demo.mp4" type="video/mp4" onerror="this.closest('section').hidden = true">
+    </video>
+  </section>
+
+  <section id="rodar" class="run plate">
+    <h2>Rodar</h2>
+    <p class="intro">Precisa do Go 1.27.5 ou mais novo. A pasta de dados tem de ser nova ou vazia.</p>
+    <pre tabindex="0" aria-label="Comandos para subir o servidor"><code>git clone https://github.com/edsuuu/balde &amp;&amp; cd balde
+go build -o balde ./cmd/balde
+
+export BALDE_ROOT_ACCESS_KEY=admin
+export BALDE_ROOT_SECRET_KEY="$(openssl rand -hex 24)"
+echo "$BALDE_ROOT_SECRET_KEY"    # guarde: é a senha do console
+./balde serve --data ./dados</code></pre>
+    <p>A API S3 fica na porta 9000 e o console em <code>http://127.0.0.1:9001</code>. Nos SDKs, aponte o endpoint e ligue o estilo de caminho. Testado com os SDKs oficiais da AWS para Go, JavaScript e PHP e com o AWS CLI v1: <a href="https://github.com/edsuuu/balde/blob/main/docs/compatibilidade.md">matriz por operação</a>.</p>
+  </section>
+
+  <section class="limits">
+    <h2>Um nó, um disco, sem redundância</h2>
+    <p>O balde detecta dado corrompido, mas não conserta: mantenha backup. Se você precisa de réplica, cluster ou políticas IAM, ele não é para você. <a href="https://github.com/edsuuu/balde#limites-conhecidos">Leia os limites conhecidos</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p>balde é software livre sob a licença Apache-2.0. Títulos em National Park, sob a <a href="fontes/OFL.txt">SIL Open Font License</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+bin/
+# O que o README manda criar aqui: o binário e as pastas de dados, com objetos e segredos de chaves.
+/balde
+/dados*/
+/data/
+compat/cli/.venv/
+compat/js/node_modules/
+compat/php/vendor/
+docs/prototipo/clientes/proto
+compat/matriz/resultados.tsv

@@ -1,0 +1,17 @@
+{
+    "name": "edsuuu/balde-compat-php",
+    "description": "Teste do balde com o AWS SDK for PHP v3",
+    "type": "project",
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "aws/aws-sdk-php": "3.415.5",
+        "league/flysystem-aws-s3-v3": "3.35.3"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    }
+}
