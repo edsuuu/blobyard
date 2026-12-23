@@ -2,13 +2,15 @@
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-export const temporaryFolder = () => mkdtempSync('/private/tmp/blobyard-');
+export const temporaryFolder = () => mkdtempSync(join(process.platform === 'darwin' ? '/private/tmp' : tmpdir(), 'blobyard-'));
 export const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export class Browser {
-  static async launch({ port = 4169 } = {}) {
+  static async launch({ port = Number(process.env.QA_PORT ?? 4160) + 9 } = {}) {
     const profile = temporaryFolder();
     const chrome = spawn(chromePath, [
       '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,

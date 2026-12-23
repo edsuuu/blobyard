@@ -84,15 +84,19 @@ async function shoot(filename, options) {
   writeFileSync(join(media, filename), image, 'base64');
 }
 
-async function prints(name, pointed) {
+async function prints(name, { pointed, isWide = true } = {}) {
   for (const [theme, label] of themes) {
     await paint(theme);
-    await resize(1440, 900);
-    await rest(pointed);
-    await shoot(`${name}-${label}.png`);
-    await resize(375, 812);
-    await rest(pointed);
-    await shoot(`${name}-375-${label}.webp`);
+    if (isWide) {
+      await resize(1440, 900);
+      await rest(pointed);
+      await shoot(`${name}-${label}.png`);
+    }
+    for (const [width, height] of [[768, 900], [375, 812]]) {
+      await resize(width, height);
+      await rest(pointed);
+      await shoot(`${name}-${width}-${label}.webp`);
+    }
   }
 }
 
@@ -258,9 +262,9 @@ async function run() {
 
   await signIn();
   await open('#/', 'envios-da-loja');
-  await prints('buckets');
+  await prints('buckets', { isWide: false });
   await open('#/b/backups', 'configuracao.tar');
-  await prints('objetos', 'acervo-2026-12-20.tar.zst');
+  await prints('objetos', { pointed: 'acervo-2026-12-20.tar.zst' });
   await open('#/b/fotos?prefix=viagem/2026/&versions=1', 'notas.txt');
   await prints('versoes');
 

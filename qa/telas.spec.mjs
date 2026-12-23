@@ -1,0 +1,473 @@
+// Abre cada tela do console e cada página em 6 larguras, 2 temas, com e sem movimento reduzido.
+// PRINTS=<pasta> grava os prints, só no Chromium. SITE_URL=<endereço> confere a página publicada.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { deepFolder, longBucket, longName } from './preparo.mjs';
+
+const sizes = [[320, 568], [375, 812], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]];
+const themes = [['light', 'claro'], ['dark', 'escuro']];
+const motions = ['no-preference', 'reduce'];
+
+// inspect roda na página e devolve o que está errado na tela aberta. Com diálogo aberto, só ele conta:
+// o resto está inerte.
+async function inspect({ isReduced }) {
+  const problems = new Set();
+  const dialog = document.querySelector('dialog[open]');
+  const scope = dialog ?? document.body;
+  const scroller = dialog ?? document.scrollingElement;
+  const describe = (node) => `${node.tagName.toLowerCase()}${node.className && typeof node.className === 'string' ? `.${node.className.trim().replace(/\s+/g, '.')}` : ''} "${(node.getAttribute('aria-label') ?? node.textContent).trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
+  const ancestors = (node) => {
+    const found = [];
+    for (let each = node; each && each !== document.documentElement; each = each.parentElement) {
+      found.push(each);
+    }
+    return found;
+  };
+
+  const paint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await paint();
+  const animations = document.getAnimations();
+  if (isReduced && animations.length) {
+    problems.add(`movimento com prefers-reduced-motion: ${animations.length} animações`);
+  }
+  for (const animation of animations) {
+    animation.effect.getComputedTiming().endTime === Infinity ? animation.cancel() : animation.finish();
+  }
+  const images = [...document.images];
+  images.forEach((image) => (image.loading = 'eager'));
+  // Trocar de largura ou de tema troca o arquivo do picture no meio da carga, e decode() recusa: tenta de novo.
+  await Promise.all(images.map(async (image) => {
+    for (let attempt = 0; attempt < 40 && !(image.complete && image.naturalWidth); attempt++) {
+      await image.decode().catch(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    }
+    if (!image.naturalWidth) {
+      problems.add(`imagem quebrada: ${image.src}`);
+    }
+  }));
+  await document.fonts.ready;
+  scroller.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  await paint();
+
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) {
+    problems.add(`rolagem lateral: ${root.scrollWidth} em ${root.clientWidth} px`);
+  }
+  if (dialog) {
+    const box = dialog.getBoundingClientRect();
+    if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+      problems.add('diálogo maior que a tela');
+    }
+    if (dialog.scrollWidth > dialog.clientWidth) {
+      problems.add('rolagem lateral no diálogo');
+    }
+  }
+
+  // Visível de verdade: fora os textos só para leitor de tela e o atalho que só aparece com foco.
+  const isShown = (node) => node.checkVisibility({ visibilityProperty: true }) && !ancestors(node).some((each) => {
+    const box = each.getBoundingClientRect();
+    return (box.width <= 1 && box.height <= 1 && getComputedStyle(each).overflowX !== 'visible') || (each.matches('.skip') && box.bottom < 0);
+  });
+  const hides = (value) => ['hidden', 'clip'].includes(value);
+  const scrolls = (value) => ['auto', 'scroll'].includes(value);
+
+  // visiblePart corta o retângulo no que os ancestrais deixam ver. O que uma área rolável esconde é
+  // alcançável, então não conta como corte; o que overflow hidden esconde conta.
+  const visiblePart = (node, { left, top, right, bottom }) => {
+    let isCut = false;
+    let isScrollable = false;
+    for (const each of ancestors(node)) {
+      const { overflowX, overflowY } = getComputedStyle(each);
+      if (overflowX === 'visible' && overflowY === 'visible' || each === scroller) {
+        continue;
+      }
+      const box = each.getBoundingClientRect();
+      isCut ||= !isScrollable && (hides(overflowX) && (left < box.left - 1 || right > box.right + 1) || hides(overflowY) && (top < box.top - 1 || bottom > box.bottom + 1));
+      isScrollable ||= scrolls(overflowX) || scrolls(overflowY);
+      [left, top, right, bottom] = [Math.max(left, box.left), Math.max(top, box.top), Math.min(right, box.right), Math.min(bottom, box.bottom)];
+    }
+    return { left, top, right, bottom, isCut, isScrollable };
+  };
+
+  const lines = [];
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    const owner = text.parentElement;
+    if (!text.data.trim() || !isShown(owner)) {
+      continue;
+    }
+    const holder = ancestors(owner).find((each) => !['inline', 'contents'].includes(getComputedStyle(each).display));
+    const edge = holder.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const rects = [...range.getClientRects()];
+    // Nome de objeto e endereço podem quebrar em qualquer letra; palavra comum, não.
+    for (const { 0: word, index } of rects.length > 1 ? text.data.matchAll(/(?<!\S)[\p{L}\p{N}]{2,20}(?!\S)/gu) : []) {
+      range.setStart(text, index);
+      range.setEnd(text, index + word.length);
+      if (new Set([...range.getClientRects()].filter(({ width }) => width >= 1).map(({ top }) => Math.round(top))).size > 1) {
+        problems.add(`palavra partida: ${word}`);
+      }
+    }
+    for (const rect of rects) {
+      if (rect.width < 1 || rect.height < 1) {
+        continue;
+      }
+      const part = visiblePart(owner, rect);
+      if (part.isCut) {
+        problems.add(`texto cortado: ${describe(owner)}`);
+      }
+      if (!part.isScrollable && (rect.left < -1 || rect.right > innerWidth + 1)) {
+        problems.add(`texto fora da tela: ${describe(owner)}`);
+      }
+      if (!part.isScrollable && !scrolls(getComputedStyle(holder).overflowX) && (rect.left < edge.left - 1 || rect.right > edge.right + 1)) {
+        problems.add(`texto vaza da caixa: ${describe(owner)}`);
+      }
+      if (part.right - part.left > 1 && part.bottom - part.top > 1) {
+        lines.push({ text, owner, ...part });
+      }
+    }
+  }
+
+  // Sobreposição: dois textos no mesmo lugar. O retângulo da linha inclui a folga da fonte, tirada aqui.
+  // Ficam de fora o aviso, que some em 6 segundos, e o atalho "Pular", que só existe com o foco nele.
+  const isPassing = (node) => node.closest('.toasts, .skip');
+  const inked = lines.filter(({ owner }) => !isPassing(owner)).map((line) => {
+    const slack = (line.bottom - line.top) / 4;
+    return { ...line, top: line.top + slack, bottom: line.bottom - slack };
+  }).sort((first, second) => first.top - second.top);
+  inked.forEach((line, position) => {
+    for (let next = position + 1; next < inked.length && inked[next].top < line.bottom; next++) {
+      const other = inked[next];
+      if (other.text !== line.text && other.left < line.right - 1 && line.left < other.right - 1) {
+        problems.add(`texto sobreposto: ${describe(line.owner)} e ${describe(other.owner)}`);
+      }
+    }
+  });
+
+  const controls = [];
+  for (const control of scope.querySelectorAll('a[href], button, input, select, textarea, summary, video, [tabindex="0"]')) {
+    if (!isShown(control)) {
+      continue;
+    }
+    const target = control.closest('label') ?? control;
+    const box = target.getBoundingClientRect();
+    // Link no meio de uma frase tem a altura da linha: é a exceção "inline" da WCAG 2.5.8.
+    const isInSentence = control.matches('a') && getComputedStyle(control).display === 'inline' && control.parentElement.textContent.trim() !== control.textContent.trim();
+    if (!isInSentence && (box.width < 23.99 || box.height < 23.99)) {
+      problems.add(`alvo menor que 24 px: ${describe(control)} ${Math.round(box.width)}x${Math.round(box.height)}`);
+    }
+    if (box.left < -1 || box.right > innerWidth + 1) {
+      problems.add(`controle fora da tela: ${describe(control)}`);
+    }
+    const [first] = control.getClientRects();
+    const part = visiblePart(control, first);
+    if (part.right - part.left > 1 && part.bottom - part.top > 1) {
+      controls.push({ owner: control, ...part });
+    }
+  }
+
+  // Desce a tela inteira e confere o que está por cima do meio de cada linha e de cada controle.
+  let pending = [...lines, ...controls];
+  const view = dialog?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+  for (let offset = 0; pending.length; offset += (view.bottom - view.top) * 0.8) {
+    scroller.scrollTo({ top: offset, behavior: 'instant' });
+    const moved = scroller.scrollTop;
+    pending = pending.filter(({ owner, left, right, top, bottom }) => {
+      const y = (top + bottom) / 2 - moved;
+      if (y <= view.top + 1 || y >= view.bottom - 1) {
+        return true;
+      }
+      const above = document.elementFromPoint((left + right) / 2, y);
+      if (!above || !(owner.contains(above) || isPassing(above))) {
+        problems.add(`coberto: ${describe(owner)} por ${above ? describe(above) : 'nada'}`);
+      }
+      return false;
+    });
+    if (moved + 1 < offset) {
+      break;
+    }
+  }
+  pending.forEach(({ owner }) => problems.add(`inalcançável com a rolagem: ${describe(owner)}`));
+  scroller.scrollTo({ top: 0, behavior: 'instant' });
+
+  // Contraste AA com as cores calculadas. Fundo em degradê sem cor sólida conta cor por cor.
+  const brush = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const known = new Map();
+  const rgba = (color) => {
+    if (!known.has(color)) {
+      brush.clearRect(0, 0, 1, 1);
+      brush.fillStyle = color;
+      brush.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = brush.getImageData(0, 0, 1, 1).data;
+      known.set(color, [red, green, blue, alpha / 255]);
+    }
+    return known.get(color);
+  };
+  const over = ([red, green, blue, alpha], under) => [red, green, blue].map((value, index) => value * alpha + under[index] * (1 - alpha));
+  const luminance = (color) => {
+    const [red, green, blue] = color.map((value) => value / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const papers = (node) => {
+    const layers = [];
+    for (const each of [...ancestors(node), document.documentElement]) {
+      const { backgroundColor, backgroundImage } = getComputedStyle(each);
+      const solid = rgba(backgroundColor);
+      const painted = solid[3] ? [solid] : [...backgroundImage.matchAll(/(?:rgba?|color|oklab)\([^()]*\)/g)].map(([color]) => rgba(color)).filter(([, , , alpha]) => alpha);
+      if (painted.length) {
+        layers.push(painted);
+      }
+      if (painted.length && painted.every(([, , , alpha]) => alpha === 1)) {
+        break;
+      }
+    }
+    return layers.reverse().reduce((under, painted) => painted.flatMap((color) => under.map((paper) => over(color, paper))), [[255, 255, 255]]);
+  };
+  const fields = controls.map(({ owner }) => owner).filter((control) => control.matches('input:not([type=checkbox], [type=radio]), select'));
+  for (const owner of new Set([...lines.map((line) => line.owner), ...fields])) {
+    if (owner.closest(':disabled')) {
+      continue;
+    }
+    const { color, fontSize, fontWeight } = getComputedStyle(owner);
+    const pixels = parseFloat(fontSize);
+    const minimum = pixels >= 24 || (pixels >= 18.66 && Number(fontWeight) >= 700) ? 3 : 4.5;
+    const [red, green, blue, alpha] = rgba(color);
+    const opacity = ancestors(owner).reduce((total, each) => total * Number(getComputedStyle(each).opacity), alpha);
+    for (const paper of papers(owner)) {
+      const [high, low] = [luminance(over([red, green, blue, opacity], paper)), luminance(paper)].sort((first, second) => second - first);
+      const found = (high + 0.05) / (low + 0.05);
+      if (found < minimum) {
+        problems.add(`contraste ${found.toFixed(2)}, mínimo ${minimum}: ${describe(owner)}`);
+      }
+    }
+  }
+  return [...problems];
+}
+
+function watch(page) {
+  const problems = [];
+  page.on('pageerror', (error) => problems.push(`erro na página: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && problems.push(`erro no console: ${message.text()}`));
+  return problems;
+}
+
+async function shoot(page, name, width, label) {
+  const folder = process.env.PRINTS;
+  if (!folder || test.info().project.name !== 'chromium' || ![320, 375, 768, 1440].includes(width)) {
+    return;
+  }
+  const session = await page.context().newCDPSession(page);
+  // A página sai inteira. Do console, no trilho lateral e com diálogo, só o que cabe na tela; no resto, as primeiras fichas.
+  const { y, height } = await page.evaluate((limit) => {
+    if (document.querySelector('dialog[open]')) {
+      return { y: scrollY, height: innerHeight };
+    }
+    return { y: 0, height: Math.min(document.documentElement.scrollHeight, limit ?? innerHeight) };
+  }, name.startsWith('pagina') ? 12_000 : (width < 1024 && 2400) || null);
+  const { data } = await session.send('Page.captureScreenshot', { format: 'webp', quality: 80, captureBeyondViewport: true, clip: { x: 0, y, width, height, scale: 1 } });
+  await session.detach();
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, `${name}-${width}-${label}.webp`), data, 'base64');
+}
+
+// sweep passa a tela por todas as combinações. reopen refaz, em cada uma, o que não sobrevive à troca.
+async function sweep(page, name, { reopen, also } = {}) {
+  for (const [width, height] of sizes) {
+    for (const [colorScheme, label] of themes) {
+      for (const reducedMotion of motions) {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme, reducedMotion });
+        await reopen?.();
+        const where = `${name}, ${width} px, ${label}, movimento ${reducedMotion}`;
+        await also?.({ width, height, label, reducedMotion, where });
+        expect.soft(await page.evaluate(inspect, { isReduced: reducedMotion === 'reduce' }), where).toEqual([]);
+        if (reducedMotion === 'reduce') {
+          await shoot(page, name, width, label);
+        }
+      }
+    }
+  }
+}
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const click = (name) => (page) => button(page, name).click();
+const at = (path) => (url) => url.pathname === path;
+const answer = (path, json, status = 200) => (page) => page.route(at(path), (route) => route.fulfill({ status, json }));
+
+async function openLink(page) {
+  await button(page, 'Link assinado de configuracao.tar').click();
+  await expect(page.getByText('Vale por')).toBeVisible();
+}
+
+async function pickLongFile(page) {
+  await button(page, 'Enviar arquivos').click();
+  await page.locator('#dialog input[type=file]').setInputFiles({ name: longName, mimeType: 'application/pdf', buffer: Buffer.from('conteúdo') });
+  await button(page, 'Enviar').click();
+}
+
+// Cada tela do console: endereço, o que preparar antes, como chegar no estado e o texto que prova que chegou.
+// failsOnPurpose são os estados de erro: o navegador anota no console a resposta recusada que os provoca.
+const screens = [
+  { name: 'entrar', isAnonymous: true, sees: 'Entre com a chave raiz' },
+  { name: 'entrar-recusado', isAnonymous: true, failsOnPurpose: true, sees: 'Muitas senhas erradas', open: async (page) => {
+    await page.route(at('/api/session'), (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 429, json: { error: 'Muitas senhas erradas. Tente de novo em 60 segundos.' } }) : route.continue()));
+    await page.getByLabel('Chave de acesso').fill('admin');
+    await page.getByLabel('Segredo').fill('errado');
+    await button(page, 'Entrar').click();
+  } },
+  { name: 'buckets', sees: longBucket },
+  { name: 'buckets-pular', sees: 'Pular para o conteúdo', open: (page) => page.locator('.skip').focus() },
+  { name: 'buckets-vazio', before: answer('/api/buckets', []), sees: 'Nenhum bucket ainda' },
+  { name: 'carregando', before: (page) => page.route(at('/api/buckets'), () => {}), open: (page) => expect(page.locator('.loading')).toBeVisible() },
+  { name: 'erro', failsOnPurpose: true, before: (page) => page.route(at('/api/buckets'), (route) => route.abort()), sees: 'Não deu para carregar' },
+  { name: 'sair-recusado', failsOnPurpose: true, before: (page) => page.route(at('/api/session'), (route) => (route.request().method() === 'DELETE' ? route.abort() : route.continue())), sees: longBucket, reopen: async (page) => {
+    // O aviso some em 6 segundos: cada medida pede um novo.
+    await page.locator('.toast').evaluateAll((toasts) => toasts.forEach((toast) => toast.remove()));
+    await button(page, 'Sair').click();
+    await expect(page.getByText('Você ainda não saiu')).toBeVisible();
+  } },
+  { name: 'confirmar-bucket', open: click(`Apagar ${longBucket}`), sees: 'Só um bucket vazio' },
+  { name: 'objetos', hash: '#/b/backups', sees: 'configuracao.tar' },
+  { name: 'muitos-objetos', hash: '#/b/artefatos-de-build', open: click('Carregar mais'), sees: 'pacote-0230.zip' },
+  { name: 'pasta-funda', hash: `#/b/backups?prefix=${encodeURIComponent(deepFolder)}`, sees: 'anexo.pdf' },
+  { name: 'bucket-vazio', hash: `#/b/${longBucket}`, sees: 'Bucket vazio' },
+  { name: 'versoes', hash: '#/b/fotos?prefix=viagem/&versions=1', sees: 'Marcador de exclusão' },
+  { name: 'confirmar', hash: '#/b/backups', open: click(`Apagar ${longName}`), sees: 'Não há como desfazer' },
+  { name: 'confirmar-restaurar', hash: '#/b/suspenso?versions=1', open: (page) => page.getByRole('button', { name: /^Restaurar notas/ }).click(), sees: 'substituída de vez' },
+  { name: 'detalhe', hash: '#/b/backups', open: click(longName), sees: 'cada um com SHA-256' },
+  { name: 'detalhe-dano', hash: '#/b/backups', open: click('imagem-do-servidor.tar.zst'), sees: 'Há um bloco com dano' },
+  { name: 'link', hash: '#/b/backups', open: openLink, sees: 'Vale por' },
+  { name: 'link-gerado', hash: '#/b/backups', open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'X-Amz-Signature' },
+  { name: 'link-recusado', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/link', { error: 'Endereço inválido. Use http:// ou https:// e o nome do servidor, sem caminho.' }, 400), open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'Endereço inválido' },
+  { name: 'envio', hash: '#/b/backups', open: click('Enviar arquivos'), sees: 'Até 5 GiB cada' },
+  { name: 'enviando', hash: '#/b/backups', before: (page) => page.route(at('/api/buckets/backups/object'), () => {}), open: pickLongFile, sees: 'Enviando 1 de 1' },
+  { name: 'envio-recusado', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/object', { error: 'O espaço livre chegou à reserva.' }, 507), open: pickLongFile, sees: 'O espaço livre chegou à reserva' },
+  { name: 'chaves', hash: '#/keys', sees: 'Somente leitura' },
+  { name: 'chaves-vazio', hash: '#/keys', before: answer('/api/keys', []), sees: 'Nenhuma chave extra' },
+  { name: 'chave-criada', hash: '#/keys', before: (page) => page.route(at('/api/keys'), (route) => (route.request().method() === 'POST' ? route.fulfill({ json: { accessKey: 'BLOBYARDEXEMPLO23456', secret: 'exemplo-de-segredo-com-quarenta-caracteres' } }) : route.continue())), open: click('Criar chave'), sees: 'Copie o segredo agora' },
+  { name: 'revogar', hash: '#/keys', open: (page) => page.getByRole('button', { name: /^Revogar/ }).first().click(), sees: 'para de funcionar' },
+  { name: 'saude', hash: '#/health', sees: 'video-do-evento.mp4' },
+  { name: 'saude-suspensa', hash: '#/health', before: (page) => page.route(at('/api/health'), async (route) => {
+    const response = await route.fetch();
+    const health = await response.json();
+    const lastScrub = { finished: '2026-12-22T03:10:00Z', versions: 1284, corrupt: 0, unverified: 0, orphans: 2, uploads: 1 };
+    await route.fulfill({ json: { ...health, free: health.reserve, writesSuspended: true, corrupted: [], uploads: [], lastScrub } });
+  }), sees: 'Escrita suspensa' },
+];
+
+for (const { name, hash = '#/', isAnonymous, failsOnPurpose, before, open, sees, reopen } of screens) {
+  test(`console: ${name}`, async ({ page, context }) => {
+    const problems = watch(page);
+    if (!isAnonymous) {
+      const [cookie, value] = process.env.QA_COOKIE.split('=');
+      await context.addCookies([{ name: cookie, value, url: process.env.QA_CONSOLE }]);
+    }
+    await before?.(page);
+    await page.goto(`${process.env.QA_CONSOLE}/${hash}`);
+    await expect(page.locator(isAnonymous ? 'form' : '#content > *').first()).toBeVisible();
+    await open?.(page);
+    if (sees) {
+      await expect(page.getByText(sees).filter({ visible: true }).first()).toBeVisible();
+    }
+    await sweep(page, name, {
+      reopen: reopen && (() => reopen(page)),
+      also: async ({ where }) => {
+        if (!isAnonymous && !await page.locator('dialog[open]').count()) {
+          await expect.soft(page.locator('nav a').filter({ visible: true }), where).toHaveCount(3);
+        }
+      },
+    });
+    expect(problems.filter((problem) => !failsOnPurpose || !/Failed to load resource|access control checks|NetworkError/.test(problem))).toEqual([]);
+  });
+}
+
+const site = process.env.SITE_URL ?? `${process.env.QA_PAGES}/site/`;
+
+// O contêiner em cobre chega pendurado no pórtico nos primeiros segundos. Com a animação parada no meio
+// do caminho, nada do pátio pode aparecer por cima da moldura do print.
+const coveredByGantry = (moment) => {
+  const moving = document.getAnimations().filter((animation) => ['carry', 'leave'].includes(animation.animationName));
+  moving.forEach((animation) => {
+    animation.pause();
+    animation.currentTime = moment;
+  });
+  const { left, top, right, bottom } = document.querySelector('.shot').getBoundingClientRect();
+  let covered = 0;
+  for (let x = left + 1; x < right; x += 2) {
+    for (let y = top + 1; y < Math.min(bottom, innerHeight); y += 40) {
+      covered += Boolean(document.elementFromPoint(x, y)?.closest('.yard'));
+    }
+  }
+  return { covered, moving: moving.length };
+};
+
+test('página: pagina', async ({ page }) => {
+  const problems = watch(page);
+  await sweep(page, 'pagina', {
+    reopen: () => page.goto(site),
+    also: async ({ width, reducedMotion, where }) => {
+      await expect.soft(page.locator('nav a').filter({ visible: true }), where).toHaveCount(4);
+      for (const moment of reducedMotion === 'reduce' ? [] : [1400, 1900, 2000, 2500]) {
+        expect.soft(await page.evaluate(coveredByGantry, moment), `${where}, pórtico aos ${moment} ms`).toEqual({ covered: 0, moving: 2 });
+      }
+      const command = await page.locator('.run pre code').evaluate((code) => {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        return { drawn: Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(code).lineHeight)), written: code.textContent.split('\n').length };
+      });
+      expect.soft(command.drawn, `${where}: comando de "Rodar" quebrado no meio`).toBe(command.written);
+      expect.soft(await page.evaluate(() => document.fonts.check('800 20px "National Park"')), where).toBe(true);
+      expect.soft(await page.locator('h1').boundingBox().then((box) => box.width), where).toBeLessThanOrEqual(width);
+    },
+  });
+  expect(problems).toEqual([]);
+});
+
+test('página: pagina-byte', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto(site);
+  await page.getByLabel('Trocar um byte').check();
+  await expect(page.getByText('O hash do bloco 2 não bate')).toBeVisible();
+  await page.locator('.skip').focus();
+  await sweep(page, 'pagina-byte');
+  expect(problems).toEqual([]);
+});
+
+test('página: design-system', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto(`${process.env.QA_PAGES}/docs/design-system.html`);
+  await sweep(page, 'design-system');
+  expect(problems).toEqual([]);
+});
+
+// A prova de que a inspeção pega o que promete: cada estrago tem de aparecer com o nome dele.
+const damages = [
+  ['rolagem lateral', 'body { overflow: visible } footer p { width: 1200px; max-width: none }'],
+  ['texto fora da tela', '.lead { width: 1200px; max-width: none }'],
+  ['texto cortado', '.lead { height: 20px; overflow: hidden }'],
+  ['texto vaza da caixa', '.button { width: 60px; white-space: nowrap }'],
+  ['palavra partida', 'h1 { width: 60px; overflow-wrap: anywhere }'],
+  ['texto sobreposto', '.segment .intro { margin-top: -40px }'],
+  ['coberto', '.hero { position: relative } .hero::after { content: ""; position: absolute; inset: 0; background: var(--fundo); z-index: 9 }'],
+  ['alvo menor que 24 px', '.top nav a { min-height: 18px; line-height: 18px }'],
+  ['controle fora da tela', '.button { position: relative; left: 340px }'],
+  ['contraste', '.lead { color: #8a8a8a }'],
+  ['movimento', 'h1 { animation: carry 9s infinite !important }'],
+  ['imagem quebrada', ''],
+];
+for (const [problem, style] of damages) {
+  test(`inspeção acusa ${problem}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto(`${process.env.QA_PAGES}/site/`);
+    expect(await page.evaluate(inspect, { isReduced: true })).toEqual([]);
+    if (style) {
+      await page.addStyleTag({ content: style });
+    } else {
+      await page.locator('.brand img').evaluate((image) => (image.src = 'nao-existe.svg'));
+    }
+    expect((await page.evaluate(inspect, { isReduced: true })).filter((found) => found.startsWith(problem))).not.toEqual([]);
+  });
+}

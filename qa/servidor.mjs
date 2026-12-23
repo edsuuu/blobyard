@@ -7,10 +7,11 @@ import { sleep } from './cdp.mjs';
 
 export const accessKey = 'BLOBYARDTESTE';
 export const secretKey = 'blobyard-teste-segredo';
+export const firstPort = Number(process.env.QA_PORT ?? 4160);
 
-// startServer usa o primeiro par de portas livre de 4160 a 4168.
+// startServer usa o primeiro par de portas livre de 4160 a 4168, ou a partir de QA_PORT.
 export async function startServer(binary, data, options = []) {
-  for (let port = 4160; port < 4168; port++) {
+  for (let port = firstPort; port < firstPort + 8; port++) {
     const child = spawn(binary, ['serve', '--data', data, '--listen', `127.0.0.1:${port}`, '--console', `127.0.0.1:${port + 1}`, ...options], {
       env: { ...process.env, BLOBYARD_ROOT_ACCESS_KEY: accessKey, BLOBYARD_ROOT_SECRET_KEY: secretKey },
       stdio: ['ignore', 'ignore', 'pipe'],
@@ -25,7 +26,7 @@ export async function startServer(binary, data, options = []) {
     }
     assert.match(server.log, /address already in use/, server.log);
   }
-  throw new Error('nenhuma porta livre de 4160 a 4168');
+  throw new Error(`nenhuma porta livre de ${firstPort} a ${firstPort + 8}`);
 }
 
 export async function stopServer(server) {
@@ -48,7 +49,7 @@ export async function apiSession(server) {
   };
   const put = (bucket, key, content) => call('PUT', `/api/buckets/${bucket}/object?key=${encodeURIComponent(key)}`, content);
   const read = async (bucket, key) => (await call('GET', `/api/buckets/${bucket}/download?key=${encodeURIComponent(key)}`)).text();
-  return { call, put, read };
+  return { call, put, read, cookie: headers.cookie };
 }
 
 // signed faz o mínimo de SigV4 para o envio em partes, que o console não cria. A query vem em ordem.
