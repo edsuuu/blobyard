@@ -112,9 +112,9 @@ Para o dev. Nenhuma entrega dado errado.
 ## Não testado
 
 - `git clone` do GitHub: o repositório ainda não foi publicado.
-- CI no GitHub, publicação no Pages e execução em Linux.
+- Linux fora do CI: a suíte passa no Ubuntu do GitHub (execução 51298217508), sem a matriz completa nem as medições.
 - Portas padrão 9000 e 9001: aqui só foram usadas as de 4160 a 4169.
-- AWS CLI v2, clientes fora dos quatro oficiais e migração do MinIO.
+- AWS CLI v2 na matriz completa (os scripts de `compat/cli` passam com o v2 no CI), clientes fora dos quatro oficiais e migração do MinIO.
 - Queda de energia em hardware real.
 - Safari, Firefox, aparelho real e leitor de tela.
 - Endpoint por nome e DNS de verdade; o host virtual só com `localhost`.
