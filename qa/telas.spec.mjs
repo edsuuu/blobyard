@@ -259,13 +259,13 @@ async function shoot(page, name, width, label) {
     return;
   }
   const session = await page.context().newCDPSession(page);
-  // A página sai inteira. Do console, no trilho lateral e com diálogo, só o que cabe na tela; no resto, as primeiras fichas.
+  // A página e o design system saem inteiros. Do console, no trilho lateral e com diálogo, só o que cabe na tela; no resto, as primeiras fichas.
   const { y, height } = await page.evaluate((limit) => {
     if (document.querySelector('dialog[open]')) {
       return { y: scrollY, height: innerHeight };
     }
     return { y: 0, height: Math.min(document.documentElement.scrollHeight, limit ?? innerHeight) };
-  }, name.startsWith('pagina') ? 12_000 : (width < 1024 && 2400) || null);
+  }, /^(pagina|design)/.test(name) ? 12_000 : (width < 1024 && 2400) || null);
   const { data } = await session.send('Page.captureScreenshot', { format: 'webp', quality: 80, captureBeyondViewport: true, clip: { x: 0, y, width, height, scale: 1 } });
   await session.detach();
   mkdirSync(folder, { recursive: true });
