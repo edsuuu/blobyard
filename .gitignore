@@ -8,5 +8,6 @@ compat/js/node_modules/
 compat/php/vendor/
 docs/prototipo/clientes/proto
 compat/matriz/resultados.tsv
+qa/.firefox/
 qa/node_modules/
 qa/resultados/

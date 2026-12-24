@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 // No macOS o Firefox não abre se não conseguir criar a pasta dele em ~/Library: aqui ele usa esta.
-const firefoxHome = fileURLToPath(new URL('node_modules/.cache/firefox', import.meta.url));
+// Fica fora de node_modules: o macOS proíbe apagar as pastas que o Firefox cria nela, e o npm ci falharia.
+const firefoxHome = fileURLToPath(new URL('.firefox', import.meta.url));
 mkdirSync(firefoxHome, { recursive: true });
 
 export default defineConfig({
