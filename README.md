@@ -149,7 +149,7 @@ Para restaurar, pare o blobyard, ponha a cópia inteira no lugar e inicie. Guard
 - A reserva de espaço é conferida por requisição: vários envios grandes ao mesmo tempo podem passar dela e encher o disco.
 - Depois de um erro de E/S no índice, o servidor recusa escritas até ser reiniciado. Leituras seguem.
 - Sem backup a quente e sem reconstrução do índice a partir dos segmentos.
-- O console foi testado só no Chrome, sem leitor de tela. Entrar de novo no mesmo navegador não encerra a sessão anterior no servidor, que vale até completar 12 horas.
+- O console é testado no Chromium, no Firefox e no WebKit do Playwright, de 320 a 1920 px. Safari, aparelho real e leitor de tela não foram testados. Entrar de novo no mesmo navegador não encerra a sessão anterior no servidor, que vale até completar 12 horas.
 - Sem Windows, SigV2, SigV4A, CORS, bucket público e métricas.
 
 ## Onde o blobyard fica

@@ -28,7 +28,7 @@ echo "$BLOBYARD_ROOT_SECRET_KEY"
 - Concurrent large uploads can exceed the free-space reserve.
 - After an index I/O error the server refuses writes until restarted.
 - No hot backup, and the index cannot be rebuilt from the segments.
-- The console was tested only in Chrome, without a screen reader. Signing in again in the same browser does not end the previous session on the server, which lasts up to 12 hours.
+- The console is tested in Playwright's Chromium, Firefox and WebKit, from 320 to 1920 px. Safari itself, real devices and screen readers were not tested. Signing in again in the same browser does not end the previous session on the server, which lasts up to 12 hours.
 - No Windows, SigV2, SigV4A, CORS, public buckets, metrics, lifecycle, IAM or server-side encryption.
 
 Licensed under [Apache-2.0](LICENSE).
