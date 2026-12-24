@@ -227,7 +227,8 @@ tbody tr.pointed { background: var(--fundo); }
     var(--superficie);
   background-repeat: no-repeat;
 }
-.entry h1 { display: flex; align-items: center; gap: var(--e3); font-size: min(var(--t4), 13vw); letter-spacing: -0.045em; }
+/* 11vw: a 320 px, "blobyard" cabe inteiro também na DejaVu Sans, a fonte de sistema larga do Linux */
+.entry h1 { display: flex; align-items: center; gap: var(--e3); font-size: min(var(--t4), 11vw); letter-spacing: -0.045em; }
 .error { color: var(--perigo); font-weight: 600; }
 
 /* Diálogo */

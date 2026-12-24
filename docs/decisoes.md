@@ -306,3 +306,4 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 8. **De 701 a 1000 px a página usa prints de 768 px**, que saem no tamanho real; o de 1440 encolhia para metade. Os dois PNG de buckets saíram por falta de uso.
 9. **No celular o cabeçalho do console tem duas linhas**: marca, espaço livre e Sair; depois as três seções. Abaixo de 350 px saem o espaço livre, que a Saúde mostra, e os ícones das seções.
 10. **O job `telas` do CI roda só no Ubuntu** e não repete `make ci`: os três motores são os mesmos nos dois sistemas.
+11. **O nome no login usa no máximo 11vw.** A 13vw ele cabia com a fonte de sistema do macOS e saía partido a 320 px no Ubuntu, onde a `system-ui` é a DejaVu Sans, mais larga. Foi o job `telas` que acusou. Para repetir no macOS, ponha Verdana na frente de `--fonte`: a largura é parecida.
