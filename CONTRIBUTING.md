@@ -18,11 +18,11 @@ make telas       # console, página e design system no Chromium, Firefox e WebKi
 
 ```sh
 npx playwright test --project=firefox -g 'console: chaves'          # uma tela em um motor
-PRINTS=../docs/evidencias/design npx playwright test --project=chromium  # regrava os prints
+PRINTS=resultados/prints npx playwright test --project=chromium     # grava os prints para olhar
 SITE_URL=https://exemplo/ npx playwright test -g 'página: pagina'   # confere a página publicada
 ```
 
-Tela ou estado novo entra na lista `screens` de `qa/telas.spec.mjs`. O teste reprova por medida, não por comparação de imagem: olhe também os prints.
+Tela ou estado novo entra na lista `screens` de `qa/telas.spec.mjs`. O teste reprova por medida, não por comparação de imagem: olhe também os prints. Os de `docs/evidencias/design` são uma parte deles, copiada à mão.
 
 ## Regras
 

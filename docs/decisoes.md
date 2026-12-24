@@ -293,3 +293,16 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 1. **O contêiner aceso é calculado do estado da linha, não do último evento.** Cada evento de ponteiro ou de foco pergunta se a linha ou o contêiner está com `:hover` ou `:focus-within`. Corrigir só a saída do ponteiro deixaria o caso inverso: o foco sair com o ponteiro ainda na linha.
 2. **Os comandos de "Rodar" nunca quebram**, em nenhuma largura: a regra de quebra saiu e o bloco rola na lateral quando não cabe. O aviso sobre a senha virou uma linha própria antes do `echo`, porque no fim da linha ficaria escondido no celular.
 3. **`qa/pagina.mjs` para a animação do pórtico em quatro momentos** e exige que nada do pátio cubra o print. O quadro de 1900 ms em 1440 px fica gravado em `pagina-1440-*-portico.webp`.
+
+## 2026-12-23, telas em três motores
+
+1. **`qa/telas.spec.mjs` é um teste por estado, e cada um passa por 24 combinações** (6 larguras, 2 temas, com e sem movimento) sem recarregar. Uma por teste daria 792 aberturas por motor para medir o mesmo.
+2. **A inspeção é medida no próprio navegador, sem dependência além do Playwright**: rolagem lateral, texto fora da tela, cortado, vazado, sobreposto ou coberto, palavra partida, alvo menor que 24 px, controle inalcançável, contraste, imagem quebrada e animação com movimento reduzido.
+3. **A prova da inspeção fica na suíte**: doze testes estragam a página com um CSS cada e exigem a acusação certa.
+4. **Exceções, com o motivo ao lado no código**: link no meio de frase não precisa de 24 px (WCAG 2.5.8); aviso passageiro e "Pular para o conteúdo" existem para ficar por cima; o contêiner do pátio é `aria-hidden` e repete a linha da lista, que é o alvo; os comandos de "Rodar" rolam dentro da própria caixa, com foco pelo teclado.
+5. **`GET /api/session` sem sessão responde 204, não 401.** Perguntar se há sessão não é erro, e o 401 deixava uma falha no console do navegador em toda primeira visita. As outras rotas seguem com 401.
+6. **`qa/pagina.mjs` saiu e `qa/console.mjs` perdeu a parte de largura e de prints**: o teste novo faz as duas. O fluxo só com teclado continua em `qa/console.mjs`.
+7. **O Firefox do Playwright usa `qa/node_modules/.cache/firefox` como casa no macOS** (`CFFIXED_USER_HOME`). Sem poder criar pasta em `~/Library`, ele fecha com "Could not find profile folder". No Linux a variável não tem efeito.
+8. **De 701 a 1000 px a página usa prints de 768 px**, que saem no tamanho real; o de 1440 encolhia para metade. Os dois PNG de buckets saíram por falta de uso.
+9. **No celular o cabeçalho do console tem duas linhas**: marca, espaço livre e Sair; depois as três seções. Abaixo de 350 px saem o espaço livre, que a Saúde mostra, e os ícones das seções.
+10. **O job `telas` do CI roda só no Ubuntu** e não repete `make ci`: os três motores são os mesmos nos dois sistemas.

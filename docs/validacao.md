@@ -137,6 +137,42 @@ Refeito em 2026-12-23, com o código do commit `dc1e982`.
 
 Foram regravados os prints `erro-*` e `pagina-*`. Os de `site/media` e o vídeo não mostram nada do que mudou e ficaram como estavam.
 
+### Telas em três motores
+
+Em 2026-12-23, com `@playwright/test` 1.66.1: Chromium 161, Firefox 162 e WebKit 27.2, sem janela, no macOS.
+
+`npx playwright test` em `qa/`: 135 testes, 135 passaram, em 3,9 min com 2 processos.
+
+| Motor | Testes | Telas e estados | Medições (6 larguras x 2 temas x com e sem movimento) | Provas da inspeção |
+|---|---|---|---|---|
+| Chromium | 45 | 33 | 792 | 12 |
+| Firefox | 45 | 33 | 792 | 12 |
+| WebKit | 45 | 33 | 792 | 12 |
+
+Os 33 são 30 estados do console, a página normal e com o byte trocado, e o design system. Larguras: 320, 375, 768, 1024, 1440 e 1920 px.
+
+**A inspeção reprova o que deve.** Em uma cópia do projeto com o CSS estragado de propósito, `buckets` e a página reprovaram por texto cortado, vazado, fora da tela e coberto e por alvo menor que 24 px; `chaves`, que não foi tocada, passou. As 12 provas da suíte fazem o mesmo a cada rodada, uma por problema.
+
+Defeitos achados e corrigidos:
+
+- no Firefox, a última letra de cada pasta do caminho caía para a linha de baixo ("foto" e "s");
+- "blobyard" partido no login a 320 px, e chaves de acesso partidas na tabela a 1440;
+- cabeçalho do console com 3 linhas a 375 px e 4 a 320, e menu da página com 2 a 320;
+- links de bucket e de pasta com 21 px de altura, e link em cobre com contraste 4,1 na página;
+- 401 no console do navegador em toda primeira visita;
+- botões das fichas desalinhados do texto, data quebrada na Saúde, caixa de marcar encolhida por nome longo;
+- prints de 1440 px encolhidos para metade no tablet.
+
+| Comando | Resultado |
+|---|---|
+| `go test ./internal/console/` e `go vet ./internal/console/` | ok |
+| `node qa/console.mjs` | fluxo só com teclado: ok |
+| `node qa/contraste.mjs` | 62 pares ok |
+| `node qa/gravar.mjs` | 20 prints e `demo.mp4` (1440 x 900, 17,9 s) regravados |
+| `make site-check MEDIA=1` | 27 recursos, 21 mídias |
+
+Os prints de 320, 375, 768 e 1440 px nos dois temas foram olhados no Chromium, em folhas com as larguras lado a lado. No Firefox e no WebKit valeu só a medição.
+
 ## Observações
 
 Para o dev. Nenhuma entrega dado errado.
@@ -152,5 +188,6 @@ Para o dev. Nenhuma entrega dado errado.
 - Portas padrão 9000 e 9001: aqui só foram usadas as de 4160 a 4169.
 - AWS CLI v2 na matriz completa (os scripts de `compat/cli` passam com o v2 no CI), clientes fora dos quatro oficiais e migração do MinIO.
 - Queda de energia em hardware real.
-- Safari, Firefox, aparelho real e leitor de tela.
+- Safari de verdade (só o WebKit do Playwright), aparelho real e leitor de tela.
+- `make telas` no executor do GitHub: o job entrou no CI e ainda não rodou lá.
 - Endpoint por nome e DNS de verdade; o host virtual só com `localhost`.
