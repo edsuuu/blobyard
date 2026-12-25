@@ -81,7 +81,7 @@ export class Ui {
   static empty(title, text, command) {
     return Ui.element('div', { class: 'state' },
       Ui.element('h2', {}, title),
-      Ui.element('p', { class: 'suave' }, text),
+      Ui.element('p', { class: 'soft' }, text),
       command && Ui.element('pre', {}, command));
   }
 }

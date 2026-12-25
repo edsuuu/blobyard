@@ -3,123 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design system do console · blobyard</title>
+<title>Pátio, o design system do blobyard</title>
+<link rel="icon" href="../site/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../internal/console/web/yard.css">
 <link rel="stylesheet" href="../internal/console/web/app.css">
 <style>
-  main { max-width: 960px; margin: 0 auto; display: grid; gap: var(--e6); }
-  section { display: grid; gap: var(--e3); min-width: 0; }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--e2); }
-  .swatch { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); overflow: hidden; }
-  .swatch i { display: block; height: 48px; }
-  .swatch code { display: block; padding: var(--e1) var(--e2); font-size: var(--t-1); overflow-wrap: anywhere; }
-  .sample { min-height: 120px; border: 1px solid var(--borda-forte); border-radius: var(--raio); }
-  .sample { padding: var(--e5); }
-  .sample .corners { max-width: 240px; padding: var(--e5); }
+  /* Só a arrumação desta página. Todo o resto vem do produto. */
+  body { font-size: 16px; }
+  .street h1 { font-size: 24px; }
+  main > section { display: grid; gap: var(--s4); padding-block: var(--s6); border-bottom: 2px solid var(--text-soft); }
+  main > section > * { min-width: 0; }
+  main h2 { font-size: 34px; }
+  main p { max-width: 72ch; }
+  .paints { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s4) 4px; }
+  .paints i { display: block; height: 72px; box-shadow: inset 0 0 0 1px var(--text-soft); }
+  .paints code { display: block; padding-top: var(--s1); font-size: 13px; overflow-wrap: anywhere; }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--s6) var(--s5); margin: 0; padding: 0; list-style: none; }
+  .kinds li { display: grid; grid-template-rows: 64px auto; align-items: end; gap: var(--s4); }
+  .kinds li > :last-child { align-self: start; }
+  .kinds .box { width: 160px; height: 28px; }
+  .kinds .short { width: 28px; }
+  .kinds .upright { width: 28px; height: 64px; }
+  .kinds code { font-size: 13px; }
+  .junction { position: relative; display: grid; place-items: center; min-height: 176px; margin-inline: calc(-1 * var(--edge)); overflow: hidden; }
+  .junction .dash { position: absolute; inset: 24px 0 auto; height: 4px; background: repeating-linear-gradient(90deg, var(--paint) 0 32px, transparent 32px 56px); }
+  .junction .zebra { position: absolute; inset: auto 0 0; height: 32px; }
+  .junction strong { font: 800 clamp(30px, 6.55vw, 96px)/1 var(--title); text-transform: uppercase; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .pair .yard { position: relative; top: 0; height: 320px; }
+  .open { width: min(520px, 100%); background: var(--surface); }
+  .open .lid { position: static; }
+  .sheet, .pair { margin-inline: calc(-1 * var(--edge)); }
+  .pair .sheet, .notice { margin: 0; }
+  p code { white-space: nowrap; }
 </style>
 </head>
 <body>
+<header class="street road"><img src="../site/favicon.svg" alt="" width="28" height="28"><h1>Pátio, o design system do blobyard</h1></header>
 <main>
-  <header>
-    <h1>Pátio, o design system do console</h1>
-    <p class="suave">Esta página usa o mesmo CSS do console (<code>internal/console/web/app.css</code>): o que muda lá muda aqui. Claro e escuro seguem o sistema. Direção: pátio de contêineres visto de cima, aço nos neutros e cobre só no que age.</p>
-  </header>
-
   <section>
-    <h2>Cores</h2>
-    <div class="swatches" id="colors"></div>
+    <p>O produto guarda blocos, e o desenho é o lugar onde se guardam blocos: um pátio de contêineres visto de cima. Aço nos neutros, asfalto nas ruas e cobre só no contêiner que está na sua mão. Canto vivo em tudo.</p>
+    <p>Esta página carrega os arquivos do produto: <code>yard.css</code> (tokens, letra, contêiner, rua e controles, igual byte a byte no console e na página) e <code>app.css</code> (o que só o console tem). O que muda lá muda aqui. Claro e escuro seguem o sistema.</p>
   </section>
 
   <section>
-    <h2>Tipografia, espaços, raio e movimento</h2>
-    <p style="font-size: var(--t4); font-weight: 800; letter-spacing: -0.045em">blobyard</p>
-    <h1>Título de tela, 28 px (24 no celular)</h1>
-    <h2>Título de seção, 16 px</h2>
-    <p>Texto corrido em fonte do sistema, 14 px. <span class="suave">Texto suave para apoio.</span></p>
-    <p class="mono">chave/de-um-objeto.tar.zst · 9,8 MiB · 0123456789</p>
+    <h2>Cores</h2>
+    <div class="paints" id="paints"></div>
+    <p class="soft">O cobre marca uma coisa por vez: o contêiner escolhido, a ação principal ou o foco. <code>--line</code> e <code>--mark</code> são divisa e tinta de chão, nunca texto. <code>node qa/contrast.mjs</code> confere os pares em AA.</p>
+  </section>
+
+  <section>
+    <h2>Letra e medidas</h2>
+    <p style="font: 800 clamp(40px, 8vw, 96px)/1 var(--title)">blobyard</p>
+    <p>National Park, peso 800, é a letra de placa: título, nome de quadra e caminho do console. Texto corrido usa a fonte do sistema, e nome de objeto, tamanho e data usam a mono dela, com algarismos da mesma largura.</p>
+    <p class="mono">banco/2026-12-22.sql.gz, 9,8 MiB, 0123456789</p>
     <pre class="command" id="scales"></pre>
+  </section>
+
+  <section>
+    <h2>Contêiner</h2>
+    <p>Visto de cima: 28 px no lado curto, nervura a cada 6 px e 2 px de sombra por andar. A posição diz o que ele é.</p>
+    <ul class="kinds">
+      <li><span class="box"></span><span>Deitado: um objeto. O comprimento segue o tamanho. <code>.box</code></span></li>
+      <li><span class="box upright"></span><span>Em pé: uma parte de um envio grande. <code>.upright</code></span></li>
+      <li><span class="box floors-3"></span><span>Empilhado: um andar por versão. <code>.floors-2</code> a <code>.floors-4</code></span></li>
+      <li><span class="box picked"></span><span>Escolhido, apontado ou com foco. <code>.picked</code> <code>.pointed</code></span></li>
+      <li><span class="box damaged"></span><span>Com dano: hachura e exclamação, para não depender de cor. No pátio em pé, com menos de 12 px de altura, fica só a hachura. <code>.damaged</code></span></li>
+      <li><span class="box old"></span><span>Versão antiga. <code>.old</code></span></li>
+      <li><span class="box marker"></span><span>Marcador de exclusão: a vaga vazia. <code>.marker</code></span></li>
+      <li id="crane"><span class="box arriving"></span><span>Chegando: desce 12 px em 220 ms. <code>.arriving</code></span></li>
+    </ul>
+    <div class="actions"><button type="button" id="replay">Repetir a chegada</button></div>
+    <p class="soft">Com movimento reduzido no sistema, o contêiner já aparece na vaga.</p>
+    <pre class="command">&lt;button type="button" class="box floors-3" aria-label="ata.docx, 78,1 KiB">&lt;/button></pre>
+  </section>
+
+  <section>
+    <h2>Rua</h2>
+    <p>Separa as quadras da página e é o cabeçalho do console. Título pintado no asfalto, faixa central de 4 px e zebrado de 8 px no cruzamento.</p>
+    <div class="junction road"><i class="dash"></i><strong>Pátio</strong><i class="zebra"></i></div>
+    <pre class="command">&lt;header class="road">  &lt;i class="zebra"></pre>
   </section>
 
   <section>
     <h2>Controles</h2>
     <div class="actions">
-      <button class="primary">Ação principal</button>
-      <button>Secundária</button>
-      <button class="quiet">Discreta</button>
-      <button class="quiet danger">Apagar</button>
-      <button disabled>Ocupada</button>
+      <button type="button" class="primary">Ação principal</button>
+      <button type="button">Secundária</button>
+      <button type="button" class="quiet">Discreta</button>
+      <button type="button" class="quiet danger">Apagar</button>
+      <button type="button" disabled>Ocupada</button>
     </div>
-    <p>Um <a href="#colors">link no meio do texto</a> fica sublinhado.</p>
-    <label class="field">Campo <input><small>Ajuda e exemplo abaixo do campo, nunca dentro.</small></label>
+    <p>Um <a href="#paints">link no meio do texto</a> fica sublinhado, sem seta.</p>
+    <label class="field">Campo <input name="example"><small>Ajuda e exemplo ficam abaixo do campo, nunca dentro.</small></label>
     <label class="check"><input type="checkbox" checked> Mostrar versões</label>
-    <pre class="command">&lt;button class="primary">Ação principal&lt;/button>
-&lt;button class="quiet danger">Apagar&lt;/button>
-&lt;label class="field">Campo &lt;input>&lt;small>Ajuda&lt;/small>&lt;/label></pre>
+    <p class="soft">Alvo de 32 px com ponteiro fino e de 44 px até 700 px de largura.</p>
+    <pre class="command">&lt;button class="primary">  &lt;button class="quiet danger">  &lt;label class="field">Campo &lt;input>&lt;small>Ajuda&lt;/small>&lt;/label></pre>
   </section>
 
   <section>
-    <h2>Lista</h2>
-    <div class="sheet">
-      <table>
-        <caption class="sr">Exemplo de lista de objetos</caption>
-        <thead><tr><th scope="col">Nome</th><th scope="col">Versão</th><th scope="col" class="num">Tamanho</th></tr></thead>
-        <tbody>
-          <tr><td class="name">banco/2026-12-22.sql.gz</td><td data-label="Versão"><span class="tag ok">Atual</span></td><td class="num" data-label="Tamanho">2,3 MiB</td></tr>
-          <tr><td class="name">relatorio-com-um-nome-bem-comprido-sem-espaco-nenhum-para-quebrar.pdf</td><td data-label="Versão"><span class="tag warn">Suspenso</span> <span class="tag bad">Com dano</span> <span class="tag plain">Desligado</span></td><td class="num" data-label="Tamanho">12 KiB</td></tr>
-        </tbody>
-      </table>
+    <h2>Tabela e pátio em pé</h2>
+    <p>A tabela encosta nas bordas, com linhas de 36 px. O pátio ao lado é a mesma lista em miniatura: um contêiner por linha, altura pelo tamanho e uma moldura no trecho que está na tela.</p>
+    <div class="pair">
+      <div class="sheet">
+        <table>
+          <caption class="sr">Exemplo de lista de objetos</caption>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Versão</th><th scope="col" class="num">Tamanho</th></tr></thead>
+          <tbody>
+            <tr class="picked"><td class="name">banco/2026-12-22.sql.gz</td><td data-label="Versão"><span class="tag ok">Atual</span></td><td class="num" data-label="Tamanho">9,8 MiB</td></tr>
+            <tr><td class="name">imagem-do-servidor.tar.zst</td><td data-label="Versão"><span class="tag bad">Com dano</span></td><td class="num" data-label="Tamanho">84 MiB</td></tr>
+            <tr><td class="name">relatorio-com-um-nome-bem-comprido-sem-espaco-nenhum-para-quebrar.pdf</td><td data-label="Versão"><span class="tag warn">Suspenso</span> <span class="tag plain">Desligado</span></td><td class="num" data-label="Tamanho">12 KiB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="yard" aria-label="Espaço no disco"><div class="lane" aria-hidden="true"><span class="box picked" style="--length: 3"></span><span class="box damaged" style="--length: 4"></span><span class="box" style="--length: 1"></span></div><a class="free" href="#plan"><strong>193 GiB</strong> <span>livres de 460 GiB</span></a></aside>
     </div>
-    <p class="suave">Em folha com até 820 px, cada linha vira uma ficha. <code>td.name</code> é o nome, <code>data-label</code> é o rótulo da ficha.</p>
+    <p class="soft">Em folha de até 820 px, cada linha vira uma ficha: <code>td.name</code> é o nome e <code>data-label</code>, o rótulo. O mapa repete a lista e leva <code>aria-hidden</code>.</p>
   </section>
 
   <section>
-    <h2>Estados: vazio, carregando, erro e sucesso</h2>
-    <div class="sheet state"><h2>Bucket vazio</h2><p>Use "Enviar arquivos".</p></div>
+    <h2>Gaveta</h2>
+    <p>O objeto aberto entra pela direita, por cima do pátio. A tampa é o contêiner de cobre visto de perto.</p>
+    <div class="open">
+      <div class="lid"><h2>banco.sql.gz</h2><button type="button">Fechar</button></div>
+      <div class="drawer-body">
+        <section><dl class="facts"><dt>Objeto</dt><dd>backups/banco.sql.gz</dd><dt>Tamanho</dt><dd>9,8 MiB</dd></dl></section>
+        <section><h3>Integridade</h3><p>10 blocos de até 1 MiB, cada um com SHA-256, conferido em toda leitura.</p><div class="blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+      </div>
+    </div>
+    <pre class="command">&lt;dialog id="drawer" closedby="any" aria-labelledby="drawer-title"></pre>
+  </section>
+
+  <section>
+    <h2>Vazio, carregando, erro e sucesso</h2>
+    <div class="sheet state"><h3>Bucket vazio</h3><p>Use "Enviar arquivos".</p></div>
     <div class="sheet loading" aria-busy="true" aria-label="Carregando"><span></span><span></span><span></span></div>
     <div class="notice bad"><p>Não foi possível falar com o blobyard. Confira se o servidor está no ar.</p></div>
     <div class="notice warn"><p>Escrita suspensa: o que já está gravado continua sendo lido.</p></div>
     <div><div class="toast" style="display: inline-block">Arquivo enviado.</div></div>
-    <pre class="command">&lt;div class="sheet state">  &lt;div class="sheet loading" aria-busy="true">  &lt;div class="notice bad" role="alert"></pre>
-  </section>
-
-  <section>
-    <h2>Pátio</h2>
-    <p class="suave">Chão pintado, um contêiner por objeto, de 1 a 6 vagas conforme o tamanho. Só o contêiner apontado e o que acabou de chegar levam cobre.</p>
-    <div id="yard-demo">
-      <div class="yard" aria-hidden="true"><span class="box long-6"></span><span class="box long-4"></span><span class="box long-3 arriving"></span><span class="box long-2"></span><span class="box long-1"></span><span class="box long-1 pointed"></span><span class="box long-2 bad"></span><span class="box long-1 old"></span><span class="box long-1 marker"></span></div>
-    </div>
-    <div class="actions"><button id="replay">Repetir</button><span class="suave">O contêiner novo desce na vaga em 600 ms; com movimento reduzido, aparece pronto.</span></div>
-    <p class="suave">Na ordem: 6, 4, 3 (chegando), 2 e 1 vagas, apontado, com dano, versão antiga e marcador de exclusão. O mapa repete a lista, por isso leva <code>aria-hidden</code>.</p>
-    <pre class="command">&lt;div class="yard" aria-hidden="true">&lt;span class="box long-3 arriving">&lt;/span>&lt;/div></pre>
+    <pre class="command">&lt;div class="state">  &lt;div class="loading" aria-busy="true">  &lt;div class="notice bad" role="alert"></pre>
   </section>
 
   <section>
     <h2>Disco em planta</h2>
-    <div class="sample ground"><svg class="disk-plan" id="plan" viewBox="0 0 400 60" role="img" aria-label="Disco 58% ocupado"></svg></div>
-    <p class="suave">Cem vagas, cada uma 1% do disco. O console desenha com <code>gauge.js</code>.</p>
-  </section>
-
-  <section>
-    <h2>Chão e cantoneiras</h2>
-    <div class="sample ground marked"><div class="corners">Entrada do console</div></div>
-    <pre class="command">&lt;div class="ground marked">&lt;form class="corners"></pre>
+    <svg class="disk-plan" id="plan" viewBox="0 0 400 60" role="img" aria-label="Disco 58% ocupado"></svg>
+    <p class="soft">Cem vagas, cada uma 1% do disco. O console desenha com <code>gauge.js</code>.</p>
   </section>
 </main>
 <script>
   const style = getComputedStyle(document.documentElement);
   const value = (name) => style.getPropertyValue(name).trim();
-  for (const name of ['fundo', 'superficie', 'metal', 'metal-luz', 'texto', 'texto-suave', 'borda', 'borda-forte', 'cobre', 'sobre-cobre', 'ok', 'perigo', 'aviso', 'aco', 'nervura', 'sobre-aco', 'pintura']) {
-    const swatch = document.createElement('div');
-    swatch.className = 'swatch';
-    swatch.innerHTML = `<i style="background: var(--${name})"></i><code>--${name} ${value(`--${name}`)}</code>`;
-    document.getElementById('colors').append(swatch);
+  for (const name of ['ground', 'surface', 'mark', 'text', 'text-soft', 'line', 'accent', 'accent-rib', 'on-accent', 'steel', 'rib', 'on-steel', 'road', 'paint', 'paint-soft', 'ok', 'danger', 'warning']) {
+    const paint = document.createElement('div');
+    paint.innerHTML = `<i style="background: var(--${name})"></i><code>--${name}<br>${value(`--${name}`)}</code>`;
+    document.getElementById('paints').append(paint);
   }
-  document.getElementById('scales').textContent = ['t-1', 't0', 't1', 't2', 't3', 't4', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'raio', 'linha', 'alvo', 'foco', 'mov', 'mov-patio']
+  document.getElementById('scales').textContent = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 'target', 'row', 'bar', 'lane', 'drop', 'quick']
     .map((name) => `--${name}: ${value(`--${name}`)};`).join('\n');
   const slots = (start, end) => Array.from({ length: end - start }, (_, index) => `M${(start + index) % 20 * 20 + 1} ${Math.floor((start + index) / 20) * 12 + 1.5}h18v9h-18z`).join('');
   document.getElementById('plan').innerHTML = `<path class="plan-free" d="${slots(58, 100)}"/><path class="plan-box" d="${slots(0, 58)}"/>`;
   document.getElementById('replay').addEventListener('click', () => {
-    const demo = document.getElementById('yard-demo');
-    demo.innerHTML = demo.innerHTML;
+    const slot = document.getElementById('crane');
+    slot.innerHTML = slot.innerHTML;
   });
 </script>
 </body>

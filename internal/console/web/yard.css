@@ -1,0 +1,97 @@
+/* O pátio: tokens, letra, controles, contêiner e rua. O console e a página carregam este mesmo arquivo:
+   site/yard.css é cópia de internal/console/web/yard.css, e qa/site.mjs reprova se um byte mudar só em um. */
+@font-face { font-family: "National Park"; src: url(fonts/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+
+:root {
+  --ground: #DCE1E5;     --surface: #F3F5F7;     --mark: #FFFFFF;
+  --text: #1B1F23;       --text-soft: #47525C;   --line: #596571;
+  --accent: #A8400C;     --accent-rib: #B24E1E;  --on-accent: #FFFFFF;
+  --steel: #47525C;      --rib: #596571;         --on-steel: #FFFFFF;
+  --road: #1B1F23;       --paint: #FFFFFF;       --paint-soft: #A3ADB7;
+  --ok: #17633A;         --danger: #A3211A;      --warning: #6F4800;
+  --focus: var(--accent);
+  --title: "National Park", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 64px;
+  --target: 32px;
+  --drop: 220ms cubic-bezier(.2, .8, .2, 1);
+  --quick: 120ms ease-out;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #111417;     --surface: #1A1F24;     --mark: #2C333B;
+    --text: #E6E9EC;       --text-soft: #A3ADB7;   --line: #2C333B;
+    --accent: #F08A4B;     --accent-rib: #D97A3E;  --on-accent: #111417;
+    --steel: #A3ADB7;      --rib: #8B96A1;         --on-steel: #111417;
+    --road: #2C333B;       --paint: #E6E9EC;       --paint-soft: #A3ADB7;
+    --ok: #5CC98A;         --danger: #F2857D;      --warning: #E5B454;
+  }
+}
+@media (max-width: 700px) { :root { --target: 44px; } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--text); font-family: var(--body); }
+h1, h2, h3 { margin: 0; font-family: var(--title); font-weight: 800; line-height: 1.05; }
+p, dl, dd, figure { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.soft { color: var(--text-soft); }
+.skip { position: absolute; left: var(--s2); top: -80px; z-index: 10; padding: var(--s3) var(--s4); background: var(--surface); color: var(--text); }
+.skip:focus { top: var(--s2); }
+
+/* Controles: canto vivo, como tudo que é de aço */
+button, .button, input, select {
+  min-height: var(--target); border: 2px solid var(--text-soft); border-radius: 0; background: transparent; color: inherit; font: inherit;
+}
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); padding: 0 var(--s3);
+  font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--quick), border-color var(--quick);
+}
+:is(button, .button):hover { border-color: var(--text); background: var(--surface); }
+:is(button, .button):active { translate: 0 1px; }
+button:disabled { opacity: .5; cursor: progress; }
+:is(button, .button).primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:is(button, .button).primary:hover { border-color: var(--text); }
+input, select { width: 100%; padding: 0 var(--s3); background: var(--surface); font-weight: 400; }
+input:is([type="checkbox"], [type="radio"]) { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--accent); }
+
+/* Contêiner visto de cima: teto com nervura a cada 6 px, quina viva e 2 px de sombra por andar.
+   Deitado é o normal; .upright fica em pé; .floors-N mostra os andares de baixo saindo pela quina. */
+.box {
+  --roof: var(--steel); --ridge: var(--rib); --lay: 90deg;
+  position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; cursor: pointer;
+  background: repeating-linear-gradient(var(--lay), var(--roof) 0 4px, var(--ridge) 4px 6px); box-shadow: 0 2px 0 var(--line);
+}
+.box:hover, .box:active { background: repeating-linear-gradient(var(--lay), var(--roof) 0 4px, var(--ridge) 4px 6px); translate: none; }
+.box.upright { --lay: 0deg; }
+.box:is(.picked, .pointed, :hover, :focus-visible) { --roof: var(--accent); --ridge: var(--accent-rib); }
+.box.floors-2 { box-shadow: 4px 4px 0 -1px var(--rib), 4px 4px 0 var(--ground), 4px 6px 0 var(--line); }
+.box.floors-3 { box-shadow: 4px 4px 0 -1px var(--rib), 4px 4px 0 var(--ground), 8px 8px 0 -1px var(--rib), 8px 8px 0 var(--ground), 8px 12px 0 var(--line); }
+.box.floors-4 { box-shadow: 4px 4px 0 -1px var(--rib), 4px 4px 0 var(--ground), 8px 8px 0 -1px var(--rib), 8px 8px 0 var(--ground), 12px 12px 0 -1px var(--rib), 12px 12px 0 var(--ground), 12px 18px 0 var(--line); }
+/* Com dano: hachura e uma placa com exclamação, para não depender de cor */
+.box.damaged { background: repeating-linear-gradient(135deg, var(--text) 0 4px, var(--ground) 4px 9px); box-shadow: inset 0 0 0 2px var(--text), 0 2px 0 var(--line); }
+.box.damaged:is(.picked, .pointed, :hover, :focus-visible) { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, var(--ground) 4px 9px); box-shadow: inset 0 0 0 2px var(--accent), 0 2px 0 var(--line); }
+.box.damaged::after { content: "!"; position: absolute; inset: 0; display: grid; place-content: center; width: 26px; margin: auto; border: solid var(--ground); border-width: 0 3px; background: var(--text); color: var(--ground); font: 800 18px/1 var(--body); }
+.box.damaged:is(.picked, .pointed, :hover, :focus-visible)::after { background: var(--accent); color: var(--on-accent); }
+.box.old { --roof: color-mix(in srgb, var(--steel) 45%, var(--ground)); --ridge: color-mix(in srgb, var(--rib) 30%, var(--ground)); box-shadow: inset 0 0 0 1px var(--text-soft); }
+.box.marker { background: none; box-shadow: none; border: 2px dashed var(--text-soft); }
+.box:is(.old, .marker):is(.picked, .pointed, :hover) { --roof: var(--accent); --ridge: var(--accent-rib); border-color: var(--accent); }
+/* O guindaste baixa o contêiner na vaga */
+.box.arriving { animation: lower var(--drop) backwards; }
+@keyframes lower { from { translate: 0 -12px; opacity: 0; } }
+
+/* Rua: asfalto com faixa central tracejada de 4 px, e zebrado de 8 px na boca do cruzamento */
+.road { background: var(--road); color: var(--paint); --focus: var(--paint); }
+.road a { color: inherit; }
+.road :is(button, .button):not(.primary, .box) { border-color: var(--paint-soft); }
+.road :is(button, .button):not(.primary, .box):hover { background: transparent; border-color: var(--paint); }
+.zebra { background: repeating-linear-gradient(90deg, var(--paint) 0 8px, transparent 8px 16px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -307,3 +307,29 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 9. **No celular o cabeçalho do console tem duas linhas**: marca, espaço livre e Sair; depois as três seções. Abaixo de 350 px saem o espaço livre, que a Saúde mostra, e os ícones das seções.
 10. **O job `telas` do CI roda só no Ubuntu** e não repete `make ci`: os três motores são os mesmos nos dois sistemas.
 11. **O nome no login usa no máximo 11vw.** A 13vw ele cabia com a fonte de sistema do macOS e saía partido a 320 px no Ubuntu, onde a `system-ui` é a DejaVu Sans, mais larga. Foi o job `telas` que acusou. Para repetir no macOS, ponha Verdana na frente de `--fonte`: a largura é parecida.
+
+## 2026-12-25, a página e o console viram o pátio
+
+1. **O desenho saiu do molde de título à esquerda e janela embaixo.** A primeira dobra da página é o pátio inteiro, e o título está pintado na rua que o cruza. No console a barra lateral saiu: o caminho é o título, e o pátio foi para a borda direita como mapa da lista.
+2. **A primeira dobra não é desenhada à mão.** `qa/record.mjs` cria um bucket de exemplo num blobyard de verdade, lê objetos, partes (`ListParts`) e versões, estraga um byte e escreve o que o servidor respondeu entre as marcas `yard:` de `site/index.html`. O link assinado da quadra C também é real: o script baixa por ele e confere que, trocado o objeto, a resposta é 403.
+3. **`yard.css` é um arquivo só, com duas cópias.** A página é estática e o console vai embutido no binário, então não dá para os dois carregarem o mesmo endereço sem um passo de build. `qa/site.mjs` reprova se um byte diferir, na folha ou na fonte.
+4. **A National Park entrou no binário** (20 KB, com a licença junto): sem ela, o caminho no alto do console não teria a letra da página.
+5. **A rua é asfalto escuro com tinta clara nos dois temas**, com cores da própria paleta. Rua clara sobre chão claro some.
+6. **Os andares das versões aparecem deslocados 4 px na quina**, além dos 2 px de sombra por andar. Só com a sombra não dava para contar dois ou três andares.
+7. **A gaveta é um `<dialog>` modal.** O navegador já cuida do foco preso, do Esc e do resto inerte.
+8. **O pátio em pé fica fora da leitura de tela e do Tab**: repete a tabela, que é o caminho acessível. O espaço livre no pé dele é um link para a Saúde.
+9. **No celular o pátio em pé tem 44 px** e o espaço livre vai escrito de lado. A página mostra uma quadra por vez, e só os primeiros contêineres de cada uma, para a rua do título aparecer na primeira tela. Em tela com até 620 px de altura a rua vem antes das quadras, senão a linha de leitura a cobre.
+10. **Os comandos de "Rodar" quebram a linha no celular.** Antes rolavam de lado, e texto escondido na lateral não é lido. O botão copia o texto certo.
+11. **Ao trocar de tela no console o foco vai para o conteúdo**, que tem o título como rótulo.
+12. **A inspeção de telas aprendeu duas coisas**: barra grudada com fundo pode passar por cima do que rola, desde que a linha apareça no passo seguinte; e corte com reticências (`line-clamp`) não é defeito, porque o nome inteiro está logo abaixo.
+13. **Arquivos, testes, tokens e classes de tela passaram a ter nome em inglês.** Os textos seguem em português, e os documentos antigos citam os nomes que valiam na data.
+14. **O vídeo foi regravado uma vez**, porque o anterior mostrava o console antigo.
+
+## 2026-12-25, correções da revisão do pátio
+
+1. **O foco do teclado não fica atrás de barra grudada.** O console reserva no alto a rua, já medida em `--bar`, mais o cabeçalho da tabela; a gaveta reserva a tampa; a página reserva no pé a linha de leitura (80 px, e 128 px no celular, onde ela chega a 121). É `scroll-padding`, sem script.
+2. **Na página, o contêiner com foco também pede `scrollIntoView`.** O Firefox não rola até um controle que já aparece em parte, e metade do contêiner ficava atrás da leitura. Só vale para foco de teclado: clicar não move a tela.
+3. **O ETag das partes sai do XML por formato**: 32 dígitos hexadecimais. Tirar aspas escapadas uma a uma deixou passar `&#34;`.
+4. **Contêiner com dano tem hachura e placa com exclamação.** No pátio em pé, com menos de 12 px de altura, fica só a hachura, porque a letra não se lê. Em lista com mais de 120 objetos o dano perdia até a hachura: agora mantém.
+5. **O vídeo não foi regravado**: o bucket que aparece nele não tem objeto com dano.
+6. **O teste de foco espera a rolagem antes de medir.** O WebKit rola até o foco num temporizador depois da tecla, e no Linux a leitura chegava antes. A tela estava certa: `focused` agora espera um `setTimeout` e um quadro, sem repetir a tentativa nem aceitar controle coberto. O custo maior é no Chromium, quase 70 s a mais de teste: uns 20 s no console e quase 50 s na página, que passou de 2 s para 50 s de um limite de 120 s.

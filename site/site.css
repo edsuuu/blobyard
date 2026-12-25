@@ -1,189 +1,182 @@
-/* Mesma paleta do console (internal/console/web/app.css); qa/site.mjs confere. */
-:root {
-  --fundo: #F4F5F6;      --superficie: #FFFFFF;
-  --metal: #DCE1E5;      --metal-luz: #E9ECEF;
-  --texto: #1B1F23;      --texto-suave: #56606B;
-  --borda: #D5DAE0;      --borda-forte: #737D88;
-  --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
-  --ok: #1F7A45;         --perigo: #B3261E;
-  --aco: #596571;        --nervura: #67737F;     --sobre-aco: #FFFFFF;
-  --pintura: #FFFFFF;
-  --titulo: "National Park", system-ui, sans-serif;
-  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 64px; --e8: 112px;
-  --raio: 6px;
-  --margem: max(var(--e4), (100vw - 1160px) / 2);
-  --mov: 320ms cubic-bezier(.2, .8, .2, 1);
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #111417;    --superficie: #1A1F24;
-    --metal: #232A31;    --metal-luz: #2A323A;
-    --texto: #E6E9EC;    --texto-suave: #9AA4AE;
-    --borda: #2C333B;    --borda-forte: #76818D;
-    --cobre: #F08A4B;    --sobre-cobre: #111417;
-    --ok: #5CC98A;       --perigo: #F2857D;
-    --aco: #8B96A1;      --nervura: #7A8590;     --sobre-aco: #111417;
-    --pintura: #46505A;
-  }
-}
-@font-face { font-family: "National Park"; src: url(fontes/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--fundo); color: var(--texto); font: 400 17px/1.6 var(--fonte); overflow-x: clip; }
-h1, h2, .brand { font-family: var(--titulo); font-weight: 800; line-height: 1.02; }
-h1, h2 { margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(48px, 9.4vw, 120px); letter-spacing: -0.02em; }
-h2 { font-size: clamp(32px, 4.5vw, 56px); }
-p { margin: 0; max-width: 62ch; }
-a { color: var(--cobre); text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--cobre); outline-offset: 3px; }
+/* A página é o pátio. Tokens, contêiner, rua e botões vêm de yard.css, o mesmo arquivo do console. */
+:root { --edge: clamp(16px, 2.8vw, 56px); --side: 28px; --step: 36px; --street: 136px; --wide: 64px; }
+/* A linha de leitura fica presa no pé: o contêiner com foco para acima dela */
+html { scroll-behavior: smooth; scroll-padding-bottom: 80px; }
+body { font-size: 17px; line-height: 1.6; overflow-x: clip; }
+h2 { font-size: clamp(34px, 4.4vw, 64px); text-wrap: balance; }
+p { max-width: 62ch; }
 img, video { display: block; width: 100%; height: auto; }
-/* Os prints têm sobra embaixo da lista: a página mostra só a parte com conteúdo */
-.shot img, .wide img, .buckets img { aspect-ratio: 1440 / 460; object-fit: cover; object-position: top; }
-.shot img { aspect-ratio: 1440 / 486; }
-figure { margin: 0; }
-figcaption { margin-top: var(--e3); font-size: 15px; color: var(--texto-suave); }
-code, pre { font-family: var(--mono); }
-[hidden] { display: none !important; }
-.skip { position: absolute; left: var(--e2); top: -80px; z-index: 2; padding: var(--e2) var(--e3); background: var(--superficie); }
-.skip:focus { top: var(--e2); }
+figcaption, small { font-size: 15px; color: var(--text-soft); }
+figcaption { margin-top: var(--s3); }
 
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e4); padding: var(--e3) var(--margem); background: var(--superficie); border-bottom: 1px solid var(--borda-forte); }
-.brand { display: flex; align-items: center; gap: var(--e2); min-height: 44px; font-size: 28px; color: var(--texto); text-decoration: none; }
-.brand img { width: 28px; }
-.top nav { display: flex; flex-wrap: wrap; gap: 0 var(--e4); }
-.top nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto); font-weight: 600; font-size: 15px; text-decoration: none; }
-.top nav a:hover { color: var(--cobre); text-decoration: underline; }
+.top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s2) var(--s5); min-height: 64px; padding: var(--s2) var(--edge); }
+.top p { max-width: none; line-height: 1.35; }
+.brand { display: flex; align-items: center; gap: var(--s2); min-height: 44px; color: var(--text); font: 800 28px/1 var(--title); text-decoration: none; }
+.brand img { width: 32px; }
 
-/* Teto de contêiner: as nervuras do aço */
-.box, .on-disk .block, .wire li { background: repeating-linear-gradient(90deg, var(--teto, var(--aco)) 0 5px, var(--vinco, var(--nervura)) 5px 12px); color: var(--sobre-aco); }
-.copper, .wire li { --teto: var(--cobre); --vinco: color-mix(in srgb, var(--cobre), var(--fundo) 7%); color: var(--sobre-cobre); }
-
-/* Primeira dobra: o pátio ocupa a direita até a borda da janela, com as vagas pintadas no chão */
-.hero { --vaga: 72px; --fila: 44px; --passo: 56px; position: relative; isolation: isolate; display: grid; gap: var(--e5); padding: var(--e7) var(--margem) calc(var(--e8) + var(--e6)); background: var(--metal); overflow: hidden; }
-.hero h1 { max-width: 60vw; }
-.yard {
-  position: absolute; inset: 24px 0 0 auto; width: 35vw; overflow: hidden;
-  display: grid; grid-template-columns: repeat(auto-fill, var(--vaga)); grid-auto-rows: var(--fila); row-gap: calc(var(--passo) - var(--fila)); align-content: start;
-  background:
-    linear-gradient(transparent var(--fila), var(--metal) 0) 0 0 / 100% var(--passo),
-    linear-gradient(90deg, var(--pintura) 3px, transparent 0) 0 0 / var(--vaga) 100%;
+/* Primeira dobra: três quadras, duas ruas em pé e a rua do título, que corta a tela de lado a lado */
+.map { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--wide) minmax(0, 1fr) var(--wide) minmax(0, 1fr); grid-template-rows: auto var(--street) minmax(max-content, 1fr) auto; min-height: calc(100svh - 64px); padding-inline: 0; }
+.map > .street { grid-area: 2 / 1 / 3 / -1; z-index: 1; display: flex; align-items: center; gap: 24px; }
+/* Faixa central de 4 px: some onde o título está pintado */
+.map > .street::before, .map > .street::after { content: ""; flex: 1 0 16px; height: 4px; background: repeating-linear-gradient(90deg, var(--paint) 0 32px, transparent 32px 56px); }
+.map > .street::before { background-position: 100% 0; }
+h1 { flex: none; font-size: 6.55vw; line-height: 1; letter-spacing: -.005em; text-transform: uppercase; white-space: nowrap; }
+.avenue {
+  grid-row: 1; grid-column: 2; background:
+    repeating-linear-gradient(90deg, var(--paint) 0 8px, transparent 8px 16px) 4px var(--mouth, calc(100% - 8px)) / calc(100% - 8px) 32px no-repeat,
+    repeating-linear-gradient(var(--paint) 0 32px, transparent 32px 56px) 50% var(--far, 0) / 4px calc(100% - 56px) no-repeat,
+    var(--road);
 }
-.box { position: relative; display: flex; align-items: center; min-width: 0; margin: 3px 2px 3px 6px; padding-left: var(--e2); font: 700 12px/1 var(--mono); white-space: nowrap; }
-.long-2 { grid-column: span 2; } .long-3 { grid-column: span 3; } .long-4 { grid-column: span 4; }
-/* O pórtico traz o objeto novo, para em cima da vaga, baixa o contêiner e vai embora */
-.box.copper { z-index: 1; animation: carry 2200ms 400ms cubic-bezier(.5, 0, .15, 1) backwards; }
-.box.copper::before { content: ""; position: absolute; inset: -100vh 30%; border: solid var(--texto); border-width: 0 5px; visibility: hidden; animation: leave 2200ms 400ms cubic-bezier(.5, 0, .15, 1) backwards; }
-@keyframes carry { from { transform: translateX(40vw) scale(1.18); } 55%, 62% { transform: scale(1.18); } 78%, to { transform: none; } }
-@keyframes leave { from, 78% { visibility: visible; transform: none; } 99% { visibility: visible; } to { visibility: hidden; transform: translateX(40vw); } }
+.avenue:nth-of-type(even) { grid-column: 4; }
+.avenue:nth-of-type(n + 3) { grid-row: 3; --mouth: 8px; --far: 100%; }
 
-.lead { font-size: clamp(18px, 2vw, 22px); max-width: 46ch; }
-.actions { display: flex; flex-wrap: wrap; gap: var(--e3); }
-.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); color: var(--texto); font-weight: 700; text-decoration: none; }
-.button:hover { border-color: var(--texto); }
-.button.primary { background: var(--cobre); border-color: var(--cobre); color: var(--sobre-cobre); }
+.block { display: contents; }
+.sign { display: flex; align-items: center; gap: var(--s4); min-height: 88px; color: var(--text); font: 800 24px/1.1 var(--title); text-decoration: none; }
+.sign b { font-size: 104px; line-height: .76; }
+.sign strong { font-weight: 800; text-decoration: underline 2px; text-underline-offset: 5px; }
+.sign small { display: block; margin-top: 6px; font: 400 14px/1.35 var(--body); }
+.sign:hover { color: var(--accent); }
+.sign, .bay { grid-row: 1; margin-inline: 20px; }
+.sign { align-self: start; margin-top: var(--s2); }
+.bay:nth-of-type(1) { margin-top: 112px; margin-bottom: 24px; }
+.bay:nth-of-type(2) { grid-row: 3; margin-block: 24px 32px; }
+.a > * { grid-column: 1; } .b > * { grid-column: 3; } .c > * { grid-column: 5; }
+.a > .sign, .a > .bay { margin-left: var(--edge); } .c > .sign, .c > .bay { margin-right: var(--edge); }
 
-/* O print dentro de uma moldura de contêiner, com as quatro cantoneiras de aço */
-.shot { position: relative; margin: calc(-1 * var(--e8)) var(--margem) 0; border: 10px solid var(--aco); background: var(--superficie); }
-.shot::after {
-  content: ""; position: absolute; inset: -14px; pointer-events: none;
-  background:
-    linear-gradient(var(--texto) 0 0) 0 0 / 14px 14px, linear-gradient(var(--texto) 0 0) 100% 0 / 14px 14px,
-    linear-gradient(var(--texto) 0 0) 0 100% / 14px 14px, linear-gradient(var(--texto) 0 0) 100% 100% / 14px 14px;
-  background-repeat: no-repeat;
-}
+/* Vagas pintadas no chão, com o contêiner por cima. --n é o comprimento em vagas. */
+.bay { --slots: 12; display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); grid-auto-rows: var(--side); gap: calc(var(--step) - var(--side)) 4px; align-content: start; min-width: 0;
+  background: linear-gradient(90deg, var(--mark) 2px, transparent 0) -3px 0 / calc((100% + 4px) / var(--slots)) 100%; }
+.map .box { min-width: 0; grid-column: span var(--n, 1); animation: lower var(--drop) calc(var(--i, 0) * 12ms) backwards; }
+.map .box.picked { z-index: 1; animation-delay: 900ms; }
+.b .bay { --slots: 11; grid-auto-rows: calc(2 * var(--side) + 8px); gap: 8px 7px; background-position: -4.5px 0; background-size: calc((100% + 7px) / var(--slots)) 100%; }
+/* A última parte de um envio é menor que as outras */
+.b .box.tail { height: 55%; }
+/* À direita, folga para os andares que saem pela quina */
+.c .bay { --step: 54px; --slots: 6; column-gap: 22px; padding-right: 12px; background: none; }
+.c .box { animation-duration: 260ms; }
 
-section:not(.run) { padding: var(--e8) var(--margem) 0; }
-.intro { margin-top: var(--e4); }
+.reading { grid-area: 4 / 1 / 5 / -1; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); max-width: none; min-height: 60px; padding: var(--s2) var(--edge); border-top: 4px solid var(--accent); background: var(--surface); line-height: 1.35; }
+.reading strong { font: 700 17px/1.35 var(--mono); overflow-wrap: anywhere; }
+.reading .size { font-family: var(--mono); }
 
-/* Segmento: a régua do formato em disco, com cada bloco lacrado pelo hash */
-.flip { display: flex; align-items: center; gap: var(--e3); width: fit-content; max-width: 100%; min-height: 48px; margin-top: var(--e5); padding: var(--e2) var(--e4); border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--superficie); font-weight: 700; cursor: pointer; }
-.flip input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--cobre); }
-.row-label { margin: var(--e5) 0 var(--e2); font-weight: 700; font-size: 15px; }
-.on-disk, .wire { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font: 700 13px/1.3 var(--mono); }
-.on-disk { grid-template-columns: 7em repeat(3, minmax(0, 4fr) minmax(0, 1.4fr)); }
+/* Placa de quadra: a letra enorme pintada no chão e o assunto ao lado */
+section:not(.map, .gate) { padding: clamp(72px, 9vw, 136px) var(--edge) 0; }
+.plate { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(20px, 4vw, 64px); }
+.plate h2 { align-self: end; }
+.plate b { grid-row: 1 / 3; font: 800 clamp(220px, 27vw, 420px)/.72 var(--title); color: var(--steel); }
+.plate p { margin-top: var(--s4); }
+
+/* Quadra A: o segmento em disco atravessa a tela como um trem de contêineres */
+.row-label { margin: var(--s6) 0 var(--s2); font: 800 20px/1.2 var(--title); }
+.on-disk, .wire { display: grid; gap: 4px; margin: 0 calc(-1 * var(--edge)); padding: 0; list-style: none; font: 800 clamp(20px, 2.4vw, 34px)/1.1 var(--title); }
+.on-disk { grid-template-columns: max-content repeat(3, minmax(0, 1fr) 52px); }
+:is(.on-disk, .wire) li { display: grid; place-items: center; min-width: 0; min-height: 132px; color: var(--on-steel); }
+:is(.on-disk, .wire) span { padding: 6px 14px; background: var(--steel); }
+.cab { padding-inline: clamp(8px, 1.6vw, 24px); background: var(--steel); font-size: 17px; }
+.load, .wire li { background: repeating-linear-gradient(90deg, var(--steel) 0 10px, var(--rib) 10px 14px); box-shadow: 0 4px 0 var(--line); transition: background var(--drop), translate var(--drop); }
+.hash { background: var(--text); color: var(--ground) !important; font: 13px/1 var(--mono); writing-mode: vertical-rl; }
+.crossing { display: flex; align-items: center; min-height: 96px; margin: var(--s6) calc(-1 * var(--edge)) 0; padding: var(--s3) var(--edge); }
+.crossing::after { content: ""; flex: 1; height: 4px; margin-left: var(--s5); background: repeating-linear-gradient(90deg, var(--paint) 0 32px, transparent 32px 56px); }
+.check { display: flex; align-items: center; gap: var(--s3); min-height: 48px; font-weight: 700; cursor: pointer; }
+.check input { width: 26px; height: 26px; }
 .wire { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.on-disk li, .wire li { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 72px; border: 1px solid var(--borda-forte); text-align: center; }
-.on-disk .header { background: var(--metal); }
-.on-disk .hash { writing-mode: vertical-rl; background: var(--texto); color: var(--fundo); font-weight: 400; }
-.on-disk .block, .wire li { transition: background var(--mov), color var(--mov), border-color var(--mov), transform var(--mov), opacity var(--mov); }
-.on-disk .block { border-color: var(--aco); }
-.wire li { border-color: var(--cobre); }
-.wire .two { transition-delay: 90ms; }
-.wire .three { transition-delay: 180ms; }
-.verdict { margin-top: var(--e4); padding-left: var(--e4); border-left: 4px solid var(--ok); }
-.verdict.bad { display: none; border-color: var(--perigo); }
-.segment:has(.flip input:checked) .on-disk .block.two { background: var(--perigo); border-color: var(--perigo); color: var(--superficie); transform: translateY(-8px); }
-.segment:has(.flip input:checked) .wire :is(.two, .three) { background: transparent; border: 2px dashed var(--borda-forte); color: var(--texto-suave); text-decoration: line-through; transform: translateX(12px); }
-.segment:has(.flip input:checked) .verdict.good { display: none; }
-.segment:has(.flip input:checked) .verdict.bad { display: block; }
+.wire li { min-height: 96px; }
+.verdict { margin-top: var(--s5); min-height: 5.2em; font-size: 20px; line-height: 1.5; }
+.bad { display: none; }
+.seal:has(input:checked) .load.two { background: repeating-linear-gradient(135deg, var(--text) 0 10px, var(--ground) 10px 20px); translate: 0 -10px; }
+.seal:has(input:checked) .load.two span { background: var(--text); color: var(--ground); }
+.seal:has(input:checked) .lost { background: none; box-shadow: inset 0 0 0 2px var(--text-soft); color: var(--text-soft); }
+.seal:has(input:checked) .lost span { background: none; text-decoration: line-through; }
+.seal:has(input:checked) .good { display: none; }
+.seal:has(input:checked) .bad { display: block; }
 
-/* Console: uma imagem grande e, abaixo, a saúde e os buckets lado a lado em tamanho real:
-   os prints de 768 e 375 px cabem nas 8 e 4 colunas sem encolher */
-.console { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--e5); align-content: start; }
-.console > * { grid-column: 1 / -1; }
-.console figure { margin-top: var(--e6); }
-.console img { border: 1px solid var(--borda-forte); border-radius: var(--raio); }
-.console .health { grid-column: 1 / span 8; }
-.console .buckets { grid-column: 9 / -1; margin-top: var(--e8); align-self: start; }
-.console .buckets img { aspect-ratio: 375 / 695; }
-/* Em um tablet não cabem lado a lado: cada um ocupa a linha, com o print de 768 px */
+/* Quadra B: um print deitado de ponta a ponta, depois um deitado e um em pé */
+.tour { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--s6); }
+.tour > * { grid-column: 1 / -1; }
+.tour figure { margin-top: var(--s7); }
+.tour picture, .film video { display: block; border: 6px solid var(--steel); box-shadow: 0 4px 0 var(--line); }
+.tour .health { grid-column: 1 / span 8; }
+.tour .standing { grid-column: 9 / -1; }
+
+/* Quadra C: o endereço assinado como uma pilha, cada andar saindo pela quina do de cima */
+.floors { display: grid; margin: var(--s7) 0 0; padding: 0; list-style: none; }
+.floors li { position: relative; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: center; gap: var(--s2) var(--s6); min-height: 104px; margin-left: calc(var(--floor) * clamp(6px, 2.4vw, 36px)); padding: var(--s4) var(--s5); background: repeating-linear-gradient(90deg, var(--steel) 0 10px, var(--rib) 10px 14px); color: var(--on-steel); box-shadow: 0 -3px 0 var(--ground), 0 6px 0 var(--line); }
+.floors code { padding: var(--s2) var(--s3); background: var(--steel); font-size: 16px; line-height: 1.5; word-break: break-all; }
+.floors span { padding: var(--s2) var(--s3); background: var(--steel); line-height: 1.4; }
+.film { margin-top: var(--s7); }
+
+/* O portão: a rua termina na cancela. Copiar os comandos levanta a haste. */
+.gate { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(24px, 5vw, 80px); margin-top: clamp(72px, 9vw, 136px); padding: var(--s7) var(--edge); }
+.gate p { margin-top: var(--s4); }
+.gate pre { margin: var(--s5) 0 0; padding: var(--s5); border: 2px solid var(--paint-soft); font: 15px/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gate .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.gate p code { font-size: .92em; }
+.barrier { grid-area: 1 / 1 / 2 / -1; height: 28px; margin: 0 calc(-1 * var(--edge)) var(--s7); }
+.barrier i { display: block; height: 24px; transform-origin: 0 50%; border-block: 2px solid var(--paint); background: repeating-linear-gradient(115deg, var(--paint) 0 32px, var(--road) 32px 64px); transition: rotate 600ms cubic-bezier(.2, .8, .2, 1); }
+.gate.open .barrier i { rotate: -4deg; }
+.board { align-self: end; }
+.board h2 { font-size: clamp(30px, 3.4vw, 50px); }
+
+footer { padding: var(--s5) var(--edge) var(--s6); font-size: 15px; }
+footer p { max-width: none; }
+
+@media (min-width: 1600px) { :root { --side: 34px; --step: 43px; --street: 168px; --wide: 80px; } .sign { font-size: 28px; } }
+
+/* Tablet: as mesmas quadras, com menos vagas */
+@media (max-width: 1240px) {
+  :root { --street: 11vw; --wide: 48px; }
+  .bay { --slots: 8; } .b .bay { --slots: 8; } .c .bay { --slots: 4; }
+  .sign { align-items: flex-start; }
+  .gate { grid-template-columns: minmax(0, 1fr); }
+  .board { margin-top: var(--s7); }
+}
 @media (max-width: 1000px) {
-  /* O pátio vira uma faixa de quatro filas entre o texto e o console */
-  .hero { --vaga: 62px; --fila: 38px; --passo: 48px; }
-  .hero h1 { max-width: none; }
-  .yard { position: static; width: auto; margin: var(--e3) calc(-1 * var(--margem)) 0; height: calc(4 * var(--passo) - 10px); }
-  .yard .box { font-size: 11px; padding-left: 5px; }
-  .console .health, .console .buckets { grid-column: 1 / -1; margin-top: var(--e6); }
-  .shot img { aspect-ratio: 768 / 609; }
-  .wide img { aspect-ratio: 768 / 587; }
-  .console .buckets img { aspect-ratio: 768 / 563; }
+  :root { --wide: 40px; }
+  .bay { --slots: 7; } .b .bay { --slots: 6; } .c .bay { --slots: 3; }
+  .sign, .bay { margin-inline: 12px; }
+  .sign { flex-direction: column; gap: var(--s3); min-height: 150px; }
+  .bay:nth-of-type(1) { margin-top: 176px; }
+  .tour .health, .tour .standing { grid-column: 1 / -1; }
+  .tour .standing { width: min(387px, 100%); }
 }
 
-.film video { margin-top: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); }
-
-.run { margin-top: var(--e8); padding: var(--e7) var(--margem); background: var(--metal); }
-/* Cobre sobre o metal claro dá 4,1: como texto não passa de AA, fica só no sublinhado */
-.run a { color: inherit; text-decoration-color: var(--cobre); text-decoration-thickness: 2px; }
-/* Comando não quebra: a sombra na beirada diz que há mais para o lado e some no fim da rolagem */
-.run pre { margin: var(--e5) 0; max-width: 100%; overflow-x: auto; padding: var(--e5); border: 1px solid var(--borda-forte); border-radius: var(--raio); font-size: 14px; line-height: 1.8;
-  background:
-    linear-gradient(270deg, var(--superficie) 24px, transparent) 100% 0 / 48px 100% no-repeat local,
-    linear-gradient(270deg, color-mix(in srgb, var(--aco) 45%, transparent), transparent) 100% 0 / 16px 100% no-repeat scroll,
-    var(--superficie);
-}
-
-.limits p { margin-top: var(--e4); }
-footer { margin-top: var(--e8); padding: var(--e5) var(--margem) var(--e6); border-top: 1px solid var(--borda-forte); font-size: 14px; color: var(--texto-suave); }
-
-/* Tela estreita: os prints são os de 375 px, na largura da coluna, cortados em baixo num vão entre linhas. A saúde vai inteira. */
+/* Celular: uma quadra por vez. A primeira, a rua com o título, e as outras duas. */
 @media (max-width: 700px) {
-  :root { --e7: 40px; --e8: 72px; }
-  h1 { font-size: clamp(40px, 12.8vw, 72px); }
-  .run pre { padding: var(--e4); font-size: 13px; }
-  .shot img { aspect-ratio: 375 / 729; }
-  .wide img { aspect-ratio: 375 / 746; }
-  .console .buckets img { aspect-ratio: 375 / 695; }
-  .on-disk { grid-template-columns: minmax(0, 4fr) minmax(0, 1.4fr); }
-  .on-disk li { min-height: 56px; }
-  .on-disk .hash { writing-mode: horizontal-tb; }
-  /* Empilhado, o bloco trocado sai para o lado: para cima ele cobriria o vizinho */
-  .segment:has(.flip input:checked) .on-disk .block.two { transform: translateX(-8px); }
-  .on-disk .header { grid-column: 1 / -1; min-height: 40px; }
+  :root { --side: 44px; --step: 52px; }
+  html { scroll-padding-bottom: 128px; }
+  .top { grid-template-columns: 1fr auto; }
+  .top p { grid-area: 2 / 1 / 3 / -1; font-size: 16px; }
+  .map { display: flex; flex-direction: column; min-height: 0; }
+  .avenue { display: none; }
+  .block { display: grid; padding: 0 var(--edge); }
+  /* Só o que deixa a rua do título na primeira tela */
+  .a .box:nth-child(n + 10), .b .box:nth-child(n + 19), .c .box:nth-child(n + 7) { display: none; }
+  .bay { --slots: 6; }
+  .a { order: 0; } .map > .street { order: 1; } .b { order: 2; } .c { order: 3; } .reading { order: 4; }
+  .block > *, .a > .sign, .a > .bay, .c > .sign, .c > .bay { grid-column: 1; grid-row: auto; margin-inline: 0; }
+  .sign { flex-direction: row; align-items: center; min-height: 72px; margin-top: var(--s4); }
+  .sign b { font-size: 80px; }
+  .bay:nth-of-type(1) { margin-block: var(--s4) var(--s5); }
+  .bay:nth-of-type(2) { display: none; }
+  .map > .street { display: block; padding: var(--s4) var(--edge) var(--s5); }
+  .map > .street::before, .map > .street::after { display: block; height: 4px; margin-inline: calc(-1 * var(--edge)); }
+  h1 { padding: var(--s4) 0; font-size: clamp(36px, 11.7vw, 64px); white-space: normal; }
+  .reading { min-height: 76px; gap: 0 var(--s3); font-size: 15px; }
+  .reading strong { flex: 1 0 100%; font-size: 15px; }
+  .plate { grid-template-columns: minmax(0, 1fr); }
+  .plate b { grid-row: auto; margin-bottom: var(--s5); font-size: 150px; }
+  /* O trem não cabe deitado: cada vagão com o lacre dele, um embaixo do outro */
+  .on-disk { grid-template-columns: minmax(0, 1fr) 44px; }
+  .cab { grid-column: 1 / -1; min-height: 48px !important; }
+  :is(.on-disk, .wire) li { min-height: 84px; }
+  :is(.on-disk, .wire) span { padding-inline: 6px; }
+  .tour { display: block; }
+  .seal:has(input:checked) .load.two { translate: -8px 0; }
+  .crossing::after { display: none; }
+  .floors li { grid-template-columns: minmax(0, 1fr); padding: var(--s3); }
+  .floors code { font-size: 14px; }
+  .gate pre { padding: var(--s4); font-size: 13px; }
 }
 
-/* Menu e botões em uma linha só */
-@media (max-width: 360px) {
-  .top nav { flex: 1 0 100%; justify-content: space-between; gap: 0; }
-  .top nav a { font-size: 14px; }
-  .button { padding: 0 var(--e4); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+/* Celular baixo: a leitura presa ao pé cobriria o título, então a rua dele vem antes das quadras */
+@media (max-width: 700px) and (max-height: 620px) { .map > .street { order: -1; } }

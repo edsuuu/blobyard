@@ -35,7 +35,7 @@ jobs:
         run: aws --version && make compat-cli AWS_BIN=aws
       - run: make site-check
 
-  telas:
+  screens:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,4 +46,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: make telas
+      - run: make screens

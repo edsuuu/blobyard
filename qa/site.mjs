@@ -1,12 +1,12 @@
 // Confere a página estática: estrutura, textos alternativos, nenhum recurso de fora, mídias
-// listadas em site/media/LEIAME.md e a paleta igual à do console. MEDIA=1 exige toda mídia.
+// listadas em site/media/README.md e o yard.css igual ao do console. MEDIA=1 exige toda mídia.
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('site/index.html');
-const css = read('site/site.css');
-const listed = [...read('site/media/LEIAME.md').matchAll(/`([\w-]+\.(?:png|mp4|webp))`/g)].map(([, name]) => `media/${name}`);
+const css = read('site/yard.css') + read('site/site.css');
+const listed = [...read('site/media/README.md').matchAll(/`([\w-]+\.(?:png|mp4|webp))`/g)].map(([, name]) => `media/${name}`);
 const failures = [];
 const check = (passes, message) => passes || failures.push(message);
 
@@ -24,7 +24,8 @@ for (const tag of tags('img')) {
 }
 // No celular o print de 1440 px fica ilegível: cada picture precisa da versão de tela estreita.
 for (const [picture] of html.matchAll(/<picture>[\s\S]*?<\/picture>/g)) {
-  check(/<source media="\(max-width: 700px\)[",]/.test(picture), `picture sem print para tela estreita: ${attribute(picture.match(/<img\b[^>]*>/)[0], 'src')}`);
+  const isNarrow = /-375-light\.webp$/.test(attribute(picture.match(/<img\b[^>]*>/)[0], 'src'));
+  check(isNarrow || /<source media="\(max-width: 700px\)[" ]/.test(picture), `picture sem print para tela estreita: ${attribute(picture.match(/<img\b[^>]*>/)[0], 'src')}`);
 }
 for (const tag of tags('video')) {
   check(/\scontrols\b/.test(tag) && !/\sautoplay\b/.test(tag), 'vídeo precisa de controles e não pode tocar sozinho');
@@ -42,7 +43,7 @@ for (const resource of resources) {
     continue;
   }
   if (resource.startsWith('media/')) {
-    check(listed.includes(resource), `mídia fora do LEIAME.md: ${resource}`);
+    check(listed.includes(resource), `mídia fora do README.md: ${resource}`);
     if (resource.endsWith('.mp4')) {
       continue;
     }
@@ -59,10 +60,9 @@ for (const tag of tags('a')) {
   }
 }
 
-const tokens = (source) => [...source.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(([, name, color]) => `${name} ${color}`);
-const console_ = tokens(read('internal/console/web/app.css'));
-for (const token of tokens(css)) {
-  check(console_.includes(token), `cor diferente da do console: ${token}`);
+for (const name of ['yard.css', 'fonts/national-park-800.woff2', 'fonts/OFL.txt']) {
+  const [page, console_] = ['site', 'internal/console/web'].map((folder) => readFileSync(new URL(`${folder}/${name}`, root)));
+  check(page.equals(console_), `site/${name} difere de internal/console/web/${name}: copie um por cima do outro`);
 }
 
 if (process.env.MEDIA === '1') {

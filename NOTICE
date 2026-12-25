@@ -9,7 +9,8 @@ Componentes de terceiros compilados no binário:
 - golang.org/x/sys v0.45.0, licença BSD de 3 cláusulas, Copyright 2009 The Go Authors.
 - Biblioteca padrão do Go, licença BSD de 3 cláusulas, Copyright 2009 The Go Authors.
 
-Na página (site/): a fonte National Park 800, SIL Open Font License 1.1 (site/fontes/OFL.txt).
+No console, dentro do binário, e na página: a fonte National Park 800, SIL Open Font License 1.1
+(internal/console/web/fonts/OFL.txt e site/fonts/OFL.txt).
 
 --- go.etcd.io/bbolt ---
 

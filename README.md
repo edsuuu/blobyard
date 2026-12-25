@@ -8,6 +8,11 @@ Não é para quem precisa de alta disponibilidade, vários nós ou redundância 
 
 Versão `0.1.0-dev`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/evidencias/design/top-1440-dark.webp">
+  <img src="docs/evidencias/design/top-1440-light.webp" width="1440" alt="Página do blobyard: um pátio de contêineres visto de cima, com três quadras separadas por ruas e o título S3 no seu próprio disco pintado na rua do meio.">
+</picture>
+
 ## Instalação
 
 Precisa do Go 1.27.5 ou mais novo. O blobyard roda em macOS e Linux (veja os [limites](#limites-conhecidos)).
@@ -82,6 +87,19 @@ A tabela completa de operações por cliente, em HTTP e HTTPS e nos dois estilos
 ## Console
 
 Abra `http://127.0.0.1:9001` e entre com a chave raiz. Dá para criar bucket, enviar, baixar, apagar, ligar o versionamento, restaurar versão, gerar link com prazo, criar e revogar chaves e ver a saúde do disco, pelo mouse ou pelo teclado. `--console ''` desliga. A sessão dura 12 horas.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/media/objects-dark.png">
+  <img src="site/media/objects-light.png" width="1440" alt="Console no bucket backups: o caminho no alto, a tabela de objetos na largura toda e, na borda direita, o pátio em miniatura com um contêiner por linha.">
+</picture>
+
+O caminho fica no alto e a tabela ocupa a tela. A faixa da direita é a lista inteira em miniatura: a altura do contêiner segue o tamanho do objeto, a hachura marca dano, e um toque leva até a linha. O nome do objeto abre a gaveta, com link assinado, versões e integridade.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/media/drawer-dark.png">
+  <img src="site/media/drawer-light.png" width="1440" alt="Gaveta de um objeto aberta por cima do console, com tamanho, data, link assinado, versões e os blocos com SHA-256.">
+</picture>
+
 
 Para usar de outra máquina, prefira um túnel (`ssh -L 9001:127.0.0.1:9001 servidor`) a expor a porta.
 

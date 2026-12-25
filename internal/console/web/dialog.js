@@ -7,7 +7,11 @@ export class Dialog {
   }
 
   open(title, ...content) {
-    this.node.replaceChildren(Ui.element('div', { class: 'dialog-body' }, Ui.element('h2', { id: 'dialog-title' }, title), content));
+    this.show(Ui.element('div', { class: 'dialog-body' }, Ui.element('h2', { id: 'dialog-title' }, title), content));
+  }
+
+  show(...nodes) {
+    this.node.replaceChildren(...nodes);
     if (!this.node.open) {
       this.node.showModal();
     }

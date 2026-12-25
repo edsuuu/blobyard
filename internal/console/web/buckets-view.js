@@ -1,4 +1,5 @@
 import { Ui } from './ui.js';
+import { Yard } from './yard.js';
 
 const versioningTags = {
   Enabled: ['ok', 'Ligado'],
@@ -7,6 +8,9 @@ const versioningTags = {
 };
 
 export class BucketsView {
+  path = [];
+  yard = new Yard();
+
   constructor(app) {
     this.app = app;
   }
@@ -14,20 +18,17 @@ export class BucketsView {
   async render() {
     const buckets = await this.app.api.call('GET', '/api/buckets');
     const size = buckets.reduce((total, bucket) => total + bucket.bytes, 0);
+    this.yard = new Yard();
     return [
-      Ui.element('div', { class: 'head' },
-        Ui.element('div', {},
-          Ui.element('h1', { tabindex: '-1' }, 'Buckets'),
-          Ui.element('p', { class: 'suave' }, `${Ui.count(buckets.length, 'bucket', 'buckets')} · ${Ui.bytes(size)} em objetos`))),
-      this.creator(),
+      this.creator(`${Ui.count(buckets.length, 'bucket', 'buckets')}, ${Ui.bytes(size)} em objetos.`),
       Ui.element('div', { class: 'sheet' }, buckets.length ? this.table(buckets) : this.empty()),
     ];
   }
 
-  creator() {
+  creator(summary) {
     const name = Ui.element('input', { name: 'name', required: true, minlength: 3, maxlength: 63, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'data-focus': 'new-bucket' });
     return Ui.element('form', {
-      class: 'bar',
+      class: 'tools',
       onsubmit: (event) => {
         event.preventDefault();
         const wanted = name.value;
@@ -35,7 +36,8 @@ export class BucketsView {
       },
     },
     Ui.field('Nome do novo bucket', name),
-    Ui.element('button', { class: 'primary', type: 'submit' }, 'Criar bucket'));
+    Ui.element('button', { class: 'primary', type: 'submit' }, 'Criar bucket'),
+    Ui.element('p', { class: 'soft push' }, summary));
   }
 
   empty() {
@@ -56,7 +58,7 @@ export class BucketsView {
         this.app.attempt(() => this.app.api.call('DELETE', path), `Bucket ${bucket.name} apagado.`, neighbor && `bucket:${neighbor.name}`);
       }
     };
-    return Ui.element('tr', { onkeydown: (event) => ['Delete', 'Backspace'].includes(event.key) && remove() },
+    const row = Ui.element('tr', { onkeydown: (event) => ['Delete', 'Backspace'].includes(event.key) && remove() },
       Ui.element('td', { class: 'name' }, Ui.element('span', {}, Ui.icon('bucket'), Ui.element('a', { href: `#/b/${bucket.name}`, 'data-focus': `bucket:${bucket.name}` }, bucket.name))),
       Ui.element('td', { 'data-label': 'Versionamento' }, Ui.element('span', { class: `tag ${kind}` }, label)),
       Ui.element('td', { class: 'num', 'data-label': 'Versões', title: 'Versões e marcadores de exclusão' }, bucket.versions),
@@ -73,5 +75,7 @@ export class BucketsView {
             `versioning:${bucket.name}`),
         }),
         Ui.button('Apagar', { icon: 'trash', class: 'quiet danger', 'aria-label': `Apagar ${bucket.name}`, onclick: remove }))));
+    this.yard.add(row, `${bucket.name}, ${Ui.bytes(bucket.bytes)}`, bucket.bytes);
+    return row;
   }
 }
