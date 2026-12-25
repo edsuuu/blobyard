@@ -479,7 +479,10 @@ test('console: o contêiner com dano leva o sinal no pátio em pé', async ({ pa
 });
 
 // focused devolve o controle com foco e se ele está inteiro à vista: em cima, no meio e embaixo.
-function focused() {
+// O WebKit só rola até o foco num temporizador depois da tecla, e no Linux a leitura chegava antes dele.
+// O setTimeout entra na fila atrás dessa rolagem, e o quadro seguinte já traz as barras no lugar.
+async function focused() {
+  await new Promise((resolve) => setTimeout(() => requestAnimationFrame(resolve)));
   const node = document.activeElement;
   const { left, top, width, height } = node.getClientRects()[0];
   const isWhole = [top + 1, top + height / 2, top + height - 1].every((y) => node.contains(document.elementFromPoint(left + width / 2, y)));
