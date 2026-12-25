@@ -291,7 +291,7 @@ async function sweep(page, name, { reopen, also } = {}) {
         await page.emulateMedia({ colorScheme, reducedMotion });
         await reopen?.();
         const where = `${name}, ${width} px, ${colorScheme}, movimento ${reducedMotion}`;
-        await also?.({ width, where });
+        await also?.({ width, colorScheme, reducedMotion, where });
         expect.soft(await page.evaluate(inspect, { isReduced: reducedMotion === 'reduce' }), where).toEqual([]);
         if (reducedMotion === 'reduce') {
           await shoot(page, name, width, colorScheme);
@@ -400,7 +400,7 @@ test('página: site', async ({ page }) => {
   const problems = watch(page);
   await sweep(page, 'site', {
     reopen: () => page.goto(site),
-    also: async ({ width, where }) => {
+    also: async ({ width, colorScheme, reducedMotion, where }) => {
       await expect.soft(page.locator('.sign, .top .button').filter({ visible: true }), where).toHaveCount(4);
       const command = await page.locator('.gate pre code').evaluate((code) => {
         const range = document.createRange();
@@ -412,6 +412,10 @@ test('página: site', async ({ page }) => {
         expect.soft(command.drawn, `${where}: comando de "Rodar" quebrado no meio`).toBe(command.written);
       }
       expect.soft(await page.evaluate(() => document.fonts.check('800 20px "National Park"')), where).toBe(true);
+      if (reducedMotion === 'reduce') {
+        // Só a primeira dobra, que é a do README.
+        await shoot(page, 'top', width, colorScheme);
+      }
       expect.soft(await page.locator('h1').boundingBox().then((box) => box.width), where).toBeLessThanOrEqual(width);
     },
   });
