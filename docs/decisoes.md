@@ -324,3 +324,11 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 12. **A inspeção de telas aprendeu duas coisas**: barra grudada com fundo pode passar por cima do que rola, desde que a linha apareça no passo seguinte; e corte com reticências (`line-clamp`) não é defeito, porque o nome inteiro está logo abaixo.
 13. **Arquivos, testes, tokens e classes de tela passaram a ter nome em inglês.** Os textos seguem em português, e os documentos antigos citam os nomes que valiam na data.
 14. **O vídeo foi regravado uma vez**, porque o anterior mostrava o console antigo.
+
+## 2026-12-25, correções da revisão do pátio
+
+1. **O foco do teclado não fica atrás de barra grudada.** O console reserva no alto a rua, já medida em `--bar`, mais o cabeçalho da tabela; a gaveta reserva a tampa; a página reserva no pé a linha de leitura (80 px, e 128 px no celular, onde ela chega a 121). É `scroll-padding`, sem script.
+2. **Na página, o contêiner com foco também pede `scrollIntoView`.** O Firefox não rola até um controle que já aparece em parte, e metade do contêiner ficava atrás da leitura. Só vale para foco de teclado: clicar não move a tela.
+3. **O ETag das partes sai do XML por formato**: 32 dígitos hexadecimais. Tirar aspas escapadas uma a uma deixou passar `&#34;`.
+4. **Contêiner com dano tem hachura e placa com exclamação.** No pátio em pé, com menos de 12 px de altura, fica só a hachura, porque a letra não se lê. Em lista com mais de 120 objetos o dano perdia até a hachura: agora mantém.
+5. **O vídeo não foi regravado**: o bucket que aparece nele não tem objeto com dano.

@@ -177,24 +177,24 @@ Os prints de 320, 375, 768 e 1440 px nos dois temas foram olhados no Chromium, e
 
 Em 2026-12-25, com `@playwright/test` 1.66.1, sem janela, no macOS, um navegador por vez.
 
-`npx playwright test --workers=1` em `qa/`: 147 testes, 147 passaram, em 4,6 min.
+`npx playwright test --workers=1` em `qa/`: 159 testes, 159 passaram, em 4,9 min.
 
 | Motor | Testes | Telas e estados | Medições (6 larguras x 2 temas x com e sem movimento) | Provas da inspeção | Interação |
 |---|---|---|---|---|---|
-| Chromium | 49 | 34 | 816 | 12 | 3 |
-| Firefox | 49 | 34 | 816 | 12 | 3 |
-| WebKit | 49 | 34 | 816 | 12 | 3 |
+| Chromium | 53 | 34 | 816 | 12 | 7 |
+| Firefox | 53 | 34 | 816 | 12 | 7 |
+| WebKit | 53 | 34 | 816 | 12 | 7 |
 
-Os três de interação: as setas andam no pátio da página e a linha de leitura acompanha; copiar os comandos levanta a cancela; tocar no contêiner do console leva a tabela até a linha.
+Os sete de interação: as setas andam no pátio da página e a linha de leitura acompanha; a prova de cada quadra sai em texto limpo; o contêiner com foco fica inteiro acima da linha de leitura em 8 tamanhos de tela, entre eles 1366 x 650 e 375 x 667; copiar os comandos levanta a cancela; tocar no contêiner do console leva a tabela até a linha; o dano leva a exclamação no pátio em pé; voltando com Shift+Tab em 1440, 1024, 768 e 375 px, e na gaveta, nenhum controle com foco fica coberto.
 
-Depois dessa rodada mudou só a ordem da rua do título em celular com até 620 px de altura, com uma medida nova para o título não ficar atrás da linha de leitura. Os 5 testes da página e do design system rodaram de novo nos três motores: 15 passaram.
+Antes da correção, os testes de prova e de foco reprovaram com os defeitos da revisão: `&#34;` no ETag e foco coberto na página e no console.
 
 | Comando | Resultado |
 |---|---|
 | `go vet ./internal/console/` e `go test ./internal/console/` | ok |
 | `node qa/console.mjs` | fluxo só com teclado: ok |
 | `node qa/contrast.mjs` | 44 pares ok |
-| `node qa/record.mjs` | pátio da página, 14 prints e `demo.mp4` (1440 x 900) gravados; o link assinado baixou o objeto e deu 403 com o objeto trocado |
+| `node qa/record.mjs` | pátio da página, 14 prints e `demo.mp4` (1440 x 900) gravados; na correção da revisão, só `yard` e `prints`; o link assinado baixou o objeto e deu 403 com o objeto trocado |
 | `make site-check MEDIA=1` | 21 recursos, 15 mídias |
 
 Defeitos achados olhando as telas e corrigidos: página 48 px mais larga que a tela a 320, "cabeçalho" cortado a 768, comandos cortados na lateral do celular, cabeçalho do console com três linhas no tablet, nome comprido cortado no meio da linha na gaveta e título atrás da linha de leitura a 320 x 568.
