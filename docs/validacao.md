@@ -187,6 +187,8 @@ Em 2026-12-25, com `@playwright/test` 1.66.1, sem janela, no macOS, um navegador
 
 Os sete de interação: as setas andam no pátio da página e a linha de leitura acompanha; a prova de cada quadra sai em texto limpo; o contêiner com foco fica inteiro acima da linha de leitura em 8 tamanhos de tela, entre eles 1366 x 650 e 375 x 667; copiar os comandos levanta a cancela; tocar no contêiner do console leva a tabela até a linha; o dano leva a exclamação no pátio em pé; voltando com Shift+Tab em 1440, 1024, 768 e 375 px, e na gaveta, nenhum controle com foco fica coberto.
 
+Depois dessa rodada mudou só a largura da placa de dano no pátio em pé do celular. Rodaram de novo as telas que a mostram: 8 testes no Chromium e 6 no Firefox e no WebKit, todos passaram.
+
 Antes da correção, os testes de prova e de foco reprovaram com os defeitos da revisão: `&#34;` no ETag e foco coberto na página e no console.
 
 | Comando | Resultado |
