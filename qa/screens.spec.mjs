@@ -450,6 +450,74 @@ test('página: o pátio anda pelas setas e a leitura acompanha', async ({ page }
   await expect(page.locator('.a .box[tabindex="0"]')).toHaveCount(1);
 });
 
+// sign devolve o que está desenhado por cima do contêiner, ou none.
+function sign(box) {
+  const { content, display } = getComputedStyle(box, '::after');
+  return display === 'none' ? display : content;
+}
+
+test('página: a leitura mostra a prova de cada quadra em texto limpo, e o dano leva o sinal', async ({ page }) => {
+  await page.goto(site);
+  for (const [block, proof] of [['.a', /SHA-256/], ['.b', /ETag [0-9a-f]{12}$/], ['.c', /versões guardadas/]]) {
+    await page.locator(`${block} .box`).first().focus();
+    await expect(page.locator('.reading .proof')).toHaveText(proof);
+    await expect(page.locator('.reading')).not.toContainText('&');
+  }
+  const proofs = await page.locator('.b .box').evaluateAll((boxes) => boxes.map((box) => box.dataset.proof));
+  expect(proofs.filter((proof) => !/ETag [0-9a-f]{12}$/.test(proof))).toEqual([]);
+  expect(await page.locator('.box.damaged').evaluate(sign)).toContain('!');
+});
+
+test('console: o contêiner com dano leva o sinal no pátio em pé', async ({ page, context }) => {
+  const [name, value] = process.env.QA_COOKIE.split('=');
+  await context.addCookies([{ name, value, url: process.env.QA_CONSOLE }]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${process.env.QA_CONSOLE}/#/b/backups`);
+  expect(await page.locator('.lane .damaged').evaluate(sign)).toContain('!');
+  await page.locator('.lane .damaged').evaluate((box) => (box.style.flex = '0 0 6px'));
+  expect(await page.locator('.lane .damaged').evaluate(sign)).toBe('none');
+});
+
+// focused devolve o controle com foco e se ele está inteiro à vista: em cima, no meio e embaixo.
+function focused() {
+  const node = document.activeElement;
+  const { left, top, width, height } = node.getClientRects()[0];
+  const isWhole = [top + 1, top + height / 2, top + height - 1].every((y) => node.contains(document.elementFromPoint(left + width / 2, y)));
+  return { name: node.getAttribute('aria-label') ?? node.textContent, isWhole };
+}
+
+// walk aperta a tecla várias vezes e devolve as paradas que uma barra grudada ou a borda da tela cobriu.
+async function walk(page, key, times) {
+  const names = new Set();
+  const hidden = [];
+  for (let count = 0; count < times; count++) {
+    await page.keyboard.press(key);
+    const { name, isWhole } = await page.evaluate(focused);
+    names.add(name);
+    if (!isWhole) {
+      hidden.push(name);
+    }
+  }
+  return { stops: names.size, hidden };
+}
+
+test('página: o contêiner com foco nunca fica atrás da linha de leitura', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [...sizes, [1366, 650], [375, 667]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(site);
+    for (const block of ['.a', '.b', '.c']) {
+      const where = `quadra ${block}, ${width}x${height}`;
+      const count = await page.locator(`${block} .box`).filter({ visible: true }).count();
+      await page.locator(`${block} .box`).first().focus();
+      expect.soft((await page.evaluate(focused)).isWhole, `${where}: primeiro contêiner`).toBe(true);
+      const ahead = await walk(page, 'ArrowRight', count - 1);
+      expect.soft(ahead, where).toEqual({ stops: count - 1, hidden: [] });
+      expect.soft((await walk(page, 'ArrowLeft', count - 1)).hidden, `${where}, voltando`).toEqual([]);
+    }
+  }
+});
+
 test('página: copiar os comandos levanta a cancela', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => (window.copied = text) } }));
   await page.goto(site);
@@ -457,6 +525,33 @@ test('página: copiar os comandos levanta a cancela', async ({ page }) => {
   await expect(button(page, 'Copiado')).toBeVisible();
   await expect(page.locator('.gate')).toHaveClass(/open/);
   expect(await page.evaluate(() => window.copied)).toMatch(/^git clone .*\n[\s\S]*serve --data \.\/dados$/);
+});
+
+// No WebKit, como no Safari, o Tab só passa por links e botões com Option.
+const back = (browserName) => (browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+
+test('console: voltando com Shift+Tab, o foco não some atrás das barras', async ({ page, context, browserName }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const [name, value] = process.env.QA_COOKIE.split('=');
+  await context.addCookies([{ name, value, url: process.env.QA_CONSOLE }]);
+  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [375, 812]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${process.env.QA_CONSOLE}/#/b/artefatos-de-build`);
+    await page.locator('#content tbody tr').nth(60).getByRole('button').last().focus();
+    const { stops, hidden } = await walk(page, back(browserName), 150);
+    expect.soft(stops, `${width} px`).toBeGreaterThan(100);
+    expect.soft(hidden, `${width} px`).toEqual([]);
+    await page.goto('about:blank');
+  }
+
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await page.goto(`${process.env.QA_CONSOLE}/#/b/fotos?prefix=viagem/`);
+  await button(page, longName).click();
+  await expect(page.getByText('Restaurar').first()).toBeVisible();
+  await page.locator('#drawer button').last().focus();
+  const { stops, hidden } = await walk(page, back(browserName), await page.locator('#drawer :is(button, a, input, select)').filter({ visible: true }).count() - 1);
+  expect.soft(stops, 'gaveta').toBeGreaterThan(4);
+  expect.soft(hidden, 'gaveta').toEqual([]);
 });
 
 test('console: tocar no contêiner leva a tabela até a linha dele', async ({ page, context }) => {
