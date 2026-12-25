@@ -231,49 +231,38 @@ Custo medido nesta máquina (`docs/prototipo/fsync`): criar, sincronizar, renome
 
 ## Console: direção visual e tokens
 
-**Ideia:** pátio de contêineres visto de cima. Cada objeto é um contêiner na vaga dele, mais comprido quanto maior o objeto; o disco é um pátio de 100 vagas. Aço nos neutros, cobre como única cor de ação. A lista continua sendo o produto: o pátio fica acima dela, repete o que ela diz e não entra na leitura de tela. Nada de sombra decorativa.
+**Ideia:** pátio de contêineres visto de cima. Aço nos neutros, asfalto nas ruas e cobre só no contêiner escolhido, na ação principal e no foco. Canto vivo em tudo. Deitado é um objeto, com o comprimento pelo tamanho; em pé, uma parte de um envio; empilhado, um andar por versão; com hachura, um objeto com dano.
 
-**Estrutura:** trilho à esquerda (Buckets, Chaves, Saúde), conteúdo em tabela, trilha de prefixo no topo, barra de ações fixa. Linhas de 36 px. Chaves, tamanhos, datas, ETags e hashes em fonte monoespaçada, alinhados. Estados vazios dizem o próximo passo e mostram o comando do AWS CLI equivalente.
+**Estrutura do console:** sem barra lateral. O caminho (Pátio / bucket / pasta) fica no alto e é o título; ao lado, Chaves e Saúde, com a contagem de alertas. A tabela ocupa a largura toda, com linhas de 36 px. Na borda direita, o pátio em pé (96 px; 44 no celular) é a lista em miniatura: um contêiner por linha, uma moldura no trecho que está na tela, toque para ir até a linha, e o espaço livre no pé. O objeto abre numa gaveta pela direita, com link assinado, versões e integridade. Estados vazios dizem o próximo passo e mostram o comando equivalente do AWS CLI.
 
-**Tecnologia:** HTML, CSS e JavaScript em módulos ES, sem build e sem framework, embutidos com `go:embed`. Sem fonte da web e sem requisição externa.
+**Estrutura da página:** a primeira dobra é o pátio. Três quadras (A, como guarda; B, console; C, link assinado) separadas por duas ruas em pé, e a rua do título cruza a tela. No celular vem uma quadra por vez, com a linha de leitura presa ao pé. Os contêineres são objetos, partes e versões lidos de um blobyard de verdade por `qa/record.mjs`.
 
-```css
-:root {
-  --fundo: #F4F5F6;      --superficie: #FFFFFF;
-  --metal: #DCE1E5;      --metal-luz: #E9ECEF;
-  --texto: #1B1F23;      --texto-suave: #56606B;
-  --borda: #D5DAE0;      --borda-forte: #737D88;
-  --cobre: #B4470F;      --sobre-cobre: #FFFFFF;
-  --ok: #1F7A45;         --perigo: #B3261E;      --aviso: #8A5A00;
-  --aco: #596571;        --nervura: #67737F;     --sobre-aco: #FFFFFF;
-  --pintura: #FFFFFF;
-  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --t-1: 12px; --t0: 14px; --t1: 16px; --t2: 20px; --t3: 28px;
-  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px;
-  --raio: 6px;  --linha: 36px;  --foco: 2px solid var(--cobre);
-  --mov: 120ms ease-out;  --mov-patio: 600ms cubic-bezier(.2, .8, .2, 1);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #111417;    --superficie: #1A1F24;
-    --metal: #232A31;    --metal-luz: #2A323A;
-    --texto: #E6E9EC;    --texto-suave: #9AA4AE;
-    --borda: #2C333B;    --borda-forte: #76818D;
-    --cobre: #F08A4B;    --sobre-cobre: #111417;
-    --ok: #5CC98A;       --perigo: #F2857D;      --aviso: #E5B454;
-    --aco: #8B96A1;      --nervura: #7A8590;     --sobre-aco: #111417;
-    --pintura: #46505A;
-  }
-}
-@media (prefers-reduced-motion: reduce) { :root { --mov: 0ms; --mov-patio: 0ms; } }
-```
+**Tecnologia:** HTML, CSS e JavaScript em módulos ES, sem build e sem framework, embutidos com `go:embed`. A letra National Park vai junto no binário; nenhuma requisição externa.
 
-Contraste calculado (WCAG 2.1): texto sobre superfície 16,6 no claro e 13,6 no escuro; texto suave 6,4 e 6,6; cobre sobre superfície 5,5 e 6,7; texto do botão sobre cobre 5,5 e 7,4; perigo 6,5 e 6,7; ok 5,4 e 8,0; aviso 5,9 e 8,7; borda forte de controle, aço e nervura acima de 3. Todos passam em AA; `node qa/contrast.mjs` lê os tokens do CSS e confere cada par. `--borda` é só divisória decorativa; contorno de campo e de botão usa `--borda-forte`.
+| Arquivo | O que tem |
+|---|---|
+| `internal/console/web/yard.css` | tokens, letra, controles, contêiner e rua; `site/yard.css` é cópia byte a byte, conferida por `qa/site.mjs` |
+| `internal/console/web/app.css` | casca, tabela, pátio em pé, gaveta, saúde e estados do console |
+| `site/site.css` | composição da página |
+| `docs/design-system.html` | tudo isso funcionando, carregado dos mesmos arquivos |
 
-**Teclado:** ordem de tabulação segue a leitura; `Enter` abre; `Delete` pede confirmação em diálogo com foco preso e `Esc` para sair; foco sempre visível; alvo mínimo de 32 px; regiões com rótulo e avisos em `aria-live`.
+Os valores ficam só no `yard.css`. Os papéis:
 
-O dev de front usa a skill `front-end-design-system` partindo destes tokens. A página em `site/` usa a mesma paleta e as mesmas fontes.
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--ground`, `--surface` | `#DCE1E5`, `#F3F5F7` | `#111417`, `#1A1F24` | chão e folha |
+| `--text`, `--text-soft` | `#1B1F23`, `#47525C` | `#E6E9EC`, `#A3ADB7` | texto; o suave também contorna campo e botão |
+| `--accent`, `--on-accent` | `#A8400C`, `#FFFFFF` | `#F08A4B`, `#111417` | cobre e o texto sobre ele |
+| `--steel`, `--rib` | `#47525C`, `#596571` | `#A3ADB7`, `#8B96A1` | teto e nervura do contêiner |
+| `--road`, `--paint` | `#1B1F23`, `#FFFFFF` | `#2C333B`, `#E6E9EC` | rua e tinta |
+| `--line`, `--mark` | `#596571`, `#FFFFFF` | `#2C333B`, `#2C333B` | sombra, divisa e vaga pintada; nunca texto |
+| `--drop` | 220 ms | 220 ms | chegada do contêiner; some com `prefers-reduced-motion` |
+
+`node qa/contrast.mjs` lê os tokens do `yard.css` e confere 44 pares em AA nos dois temas.
+
+**Teclado:** ordem de tabulação segue a leitura; `Enter` abre; `Delete` pede confirmação em diálogo com foco preso e `Esc` para sair; foco sempre visível; alvo mínimo de 32 px, e de 44 no celular; regiões com rótulo e avisos em `aria-live`.
+
+O pátio em pé do console repete a tabela e por isso fica fora da leitura de tela e do Tab. Na página, cada quadra é uma parada do Tab e as setas andam entre os contêineres.
 
 ## O que o protótipo mostrou
 

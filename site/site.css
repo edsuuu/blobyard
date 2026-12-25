@@ -175,3 +175,6 @@ footer p { max-width: none; }
   .floors code { font-size: 14px; }
   .gate pre { padding: var(--s4); font-size: 13px; }
 }
+
+/* Celular baixo: a leitura presa ao pé cobriria o título, então a rua dele vem antes das quadras */
+@media (max-width: 700px) and (max-height: 620px) { .map > .street { order: -1; } }

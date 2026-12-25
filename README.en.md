@@ -4,6 +4,16 @@
 
 S3-compatible object storage for a single server: one Go binary, one data folder, one disk, with a web console. Version `0.1.0-dev`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/evidencias/design/top-1440-dark.webp">
+  <img src="docs/evidencias/design/top-1440-light.webp" width="1440" alt="The blobyard page: a container yard seen from above, three blocks split by roads, with the title painted on the middle road.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/media/objects-dark.png">
+  <img src="site/media/objects-light.png" width="1440" alt="The console on a bucket: path at the top, full-width object table and, on the right edge, the yard as a miniature of the list.">
+</picture>
+
 ```sh
 git clone https://github.com/edsuuu/blobyard && cd blobyard
 go build -o blobyard ./cmd/blobyard          # Go 1.27.5 or newer

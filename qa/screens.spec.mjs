@@ -275,7 +275,7 @@ async function shoot(page, name, width, theme) {
       return { y: scrollY, height: innerHeight };
     }
     return { y: 0, height: Math.min(document.documentElement.scrollHeight, limit ?? innerHeight) };
-  }, /^(site|design)/.test(name) ? 12_000 : (width < 1024 && 2400) || null);
+  }, /^(site|design)/.test(name) ? 12_000 : (width < 1024 && name !== 'top' && 2400) || null);
   const { data } = await session.send('Page.captureScreenshot', { format: 'webp', quality: 80, captureBeyondViewport: true, clip: { x: 0, y, width, height, scale: 1 } });
   await session.detach();
   mkdirSync(folder, { recursive: true });
@@ -417,6 +417,9 @@ test('página: site', async ({ page }) => {
         await shoot(page, 'top', width, colorScheme);
       }
       expect.soft(await page.locator('h1').boundingBox().then((box) => box.width), where).toBeLessThanOrEqual(width);
+      const title = await page.locator('h1').boundingBox();
+      const reading = await page.locator('.reading').boundingBox();
+      expect.soft(title.y + title.height, `${where}: título fora da primeira tela`).toBeLessThanOrEqual(reading.y);
     },
   });
   expect(problems).toEqual([]);
