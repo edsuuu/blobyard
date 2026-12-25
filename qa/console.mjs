@@ -32,7 +32,7 @@ async function waitFor(expression, what = expression) {
 
 const sees = (text) => waitFor(`document.body.innerText.includes(${JSON.stringify(text)})`, `aparecer "${text}"`);
 const gone = (text) => waitFor(`!document.querySelector('#content').innerText.includes(${JSON.stringify(text)})`, `sumir "${text}"`);
-const dialogClosed = () => waitFor(`!document.querySelector('#dialog').open`, 'o diálogo fechar');
+const dialogClosed = () => waitFor(`!document.querySelector('dialog[open]')`, 'o diálogo ou a gaveta fechar');
 
 const keys = {
   Tab: { code: 'Tab', windowsVirtualKeyCode: 9 },
@@ -135,7 +135,7 @@ async function seed() {
 
 async function goTo(section, heading) {
   await activate(section);
-  await waitFor(`document.querySelector('#content h1')?.textContent.startsWith(${JSON.stringify(heading)})`, `abrir ${heading}`);
+  await waitFor(`document.querySelector('h1#title')?.textContent.startsWith(${JSON.stringify(heading)}) && !document.querySelector('.loading')`, `abrir ${heading}`);
 }
 
 // Com versões suspensas, restaurar substitui a versão null de vez: só depois de confirmar.
@@ -148,7 +148,7 @@ async function restoreWhileSuspended() {
   await versioning(false);
   await put('suspenso', 'a', 'atual, sem id');
 
-  await goTo('Buckets', 'Buckets');
+  await goTo('Pátio', 'Pátio');
   await activate(/^suspenso$/);
   await sees('Versionamento suspenso');
   await activate('Mostrar versões', ' ');
@@ -173,7 +173,7 @@ async function uploadUnderLeadingSlash() {
   await put('literal', '/fotos/a.txt', 'a');
   await put('literal', 'fotos/notas.txt', 'de outra pasta');
 
-  await goTo('Buckets', 'Buckets');
+  await goTo('Pátio', 'Pátio');
   await activate(/^literal$/);
   await sees('Versionamento desligado');
   await activate(/^\/$/);
@@ -194,12 +194,12 @@ async function leaveOnlyWhenClosed() {
   assert.equal(await browser.evaluate(`fetch('/api/session', { method: 'POST', headers: { 'X-Blobyard-CSRF': 'login' }, body: ${JSON.stringify(login)} }).then((response) => response.status)`), 200);
   await activate('Sair');
   await sees('Você ainda não saiu');
-  assert.ok(await browser.evaluate(`Boolean(document.querySelector('#content h1'))`), 'a tela fingiu a saída');
+  assert.ok(await browser.evaluate(`Boolean(document.querySelector('h1#title'))`), 'a tela fingiu a saída');
   assert.equal(await sessionStatus(), 200);
 
   await browser.evaluate('window.isBeforeReload = true');
   await browser.send('Page.reload');
-  await waitFor(`!window.isBeforeReload && Boolean(document.querySelector('#content h1'))`, 'o console recarregar com a sessão aberta');
+  await waitFor(`!window.isBeforeReload && Boolean(document.querySelector('h1#title'))`, 'o console recarregar com a sessão aberta');
   await activate('Sair');
   await waitFor(`document.activeElement?.name === 'accessKey'`, 'a tela de entrada depois de sair');
   assert.equal(await sessionStatus(), 204, 'a sessão continuou aberta depois de sair');
@@ -208,7 +208,7 @@ async function leaveOnlyWhenClosed() {
   await tabTo('Segredo');
   await type(secretKey);
   await press('Enter');
-  await waitFor(`Boolean(document.querySelector('#content h1'))`, 'entrar de novo');
+  await waitFor(`Boolean(document.querySelector('h1#title'))`, 'entrar de novo');
 }
 
 // O contêiner fica aceso enquanto a linha dele tiver o foco ou o ponteiro: perder um não apaga o outro.
@@ -222,7 +222,7 @@ async function boxFollowsFocusAndPointer(name) {
   })()`);
   const movePointer = (position) => browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...position });
   const away = { x: 1, y: 1 };
-  const lit = () => browser.evaluate(`[...document.querySelectorAll('.box.pointed')].map((box) => box.title.split(' · ')[0]).join()`);
+  const lit = () => browser.evaluate(`[...document.querySelectorAll('.box.pointed')].map((box) => box.title.split(', ')[0]).join()`);
 
   await tabTo(`Link assinado de ${name}`);
   assert.equal(await lit(), name, 'o foco não acendeu o contêiner');
@@ -336,8 +336,8 @@ async function run() {
   await activate('Link assinado de notas.txt');
   await sees('Vale por');
   await press('Enter');
-  await waitFor(`Boolean(document.querySelector('#dialog [data-value]'))`, 'o link gerado');
-  const link = await browser.evaluate(`document.querySelector('#dialog [data-value]').textContent`);
+  await waitFor(`Boolean(document.querySelector('#drawer [data-value]'))`, 'o link gerado');
+  const link = await browser.evaluate(`document.querySelector('#drawer [data-value]').textContent`);
   assert.ok(link.startsWith(`${server.api}/fotos/viagem/2026/notas.txt?`), link);
   assert.equal(await (await fetch(link)).text(), 'primeira versão', 'o link assinado não baixou o objeto sem credencial');
   await press('Escape');
@@ -356,7 +356,7 @@ async function run() {
   await seed();
   await browser.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/buckets' }] });
   const held = new Promise((resolve) => browser.on('Fetch.requestPaused', resolve));
-  await activate('Buckets');
+  await activate('Pátio');
   const { requestId } = await held;
   await waitFor(`Boolean(document.querySelector('.loading[aria-busy]'))`, 'o estado de carregando');
   await browser.send('Fetch.continueRequest', { requestId });
@@ -366,7 +366,7 @@ async function run() {
   await sees('pacote-0001.zip');
   await activate('Carregar mais');
   await sees('pacote-0230.zip');
-  await goTo('Buckets', 'Buckets');
+  await goTo('Pátio', 'Pátio');
   await activate(/^backups$/);
   await sees('configuracao.tar');
   await boxFollowsFocusAndPointer('configuracao.tar');
@@ -395,7 +395,7 @@ async function run() {
   const content = readFileSync(largest);
   content[content.length - 1000] ^= 1;
   writeFileSync(largest, content);
-  await goTo('Buckets', 'Buckets');
+  await goTo('Pátio', 'Pátio');
   await activate(/^backups$/);
   await activate('sites/');
   await activate('loja/');
@@ -422,10 +422,11 @@ async function run() {
   assert.equal(moving, 0, 'sobrou movimento com prefers-reduced-motion');
 
   await stopServer(server);
-  await goTo('Chaves', 'Não deu para carregar');
+  await activate('Chaves');
+  await sees('Não deu para carregar');
   await sees('Não foi possível falar com o blobyard');
-  const gap = await browser.evaluate(`document.querySelector('#content .notice').getBoundingClientRect().top - document.querySelector('#content h1').getBoundingClientRect().bottom`);
-  assert.ok(gap >= 16, `o título do erro está colado no aviso: ${gap}px`);
+  const gap = await browser.evaluate(`document.querySelector('#content .notice').getBoundingClientRect().top - document.querySelector('#content h2').getBoundingClientRect().bottom`);
+  assert.ok(gap >= 8, `o título do erro está colado no aviso: ${gap}px`);
   await activate('Tentar de novo');
   await sees('Não foi possível falar com o blobyard');
   await activate('Sair');

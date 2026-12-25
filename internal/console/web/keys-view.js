@@ -1,6 +1,8 @@
 import { Ui } from './ui.js';
 
 export class KeysView {
+  path = [['Chaves de acesso']];
+
   constructor(app) {
     this.app = app;
   }
@@ -8,10 +10,7 @@ export class KeysView {
   async render() {
     const [keys, buckets] = await Promise.all([this.app.api.call('GET', '/api/keys'), this.app.api.call('GET', '/api/buckets')]);
     return [
-      Ui.element('div', { class: 'head' },
-        Ui.element('div', {},
-          Ui.element('h1', { tabindex: '-1' }, 'Chaves de acesso'),
-          Ui.element('p', { class: 'suave' }, 'Dê a cada aplicação uma chave própria, presa aos buckets dela. A chave raiz fica só com você.'))),
+      Ui.element('div', { class: 'tools' }, Ui.element('p', { class: 'soft' }, 'Dê a cada aplicação uma chave própria, presa aos buckets dela. A chave raiz fica só com você.')),
       buckets.length ? this.creator(buckets) : null,
       Ui.element('div', { class: 'sheet' }, keys.length ? this.table(keys) : Ui.empty(
         'Nenhuma chave extra',
@@ -23,13 +22,13 @@ export class KeysView {
     const choices = buckets.map((bucket) => Ui.element('input', { type: 'checkbox', value: bucket.name }));
     const readOnly = Ui.element('input', { type: 'radio', name: 'mode' });
     return Ui.element('form', {
-      class: 'bar',
+      class: 'tools',
       onsubmit: (event) => {
         event.preventDefault();
         this.create(choices.filter((choice) => choice.checked).map((choice) => choice.value), readOnly.checked);
       },
     },
-    Ui.element('fieldset', { class: 'stack choices' },
+    Ui.element('fieldset', { class: 'choices' },
       Ui.element('legend', {}, 'Buckets da nova chave'),
       choices.map((choice) => Ui.element('label', { class: 'check' }, choice, choice.value))),
     Ui.element('fieldset', {},

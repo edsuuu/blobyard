@@ -11,7 +11,6 @@ export class LoginView {
     const error = Ui.element('p', { class: 'error', role: 'alert' }, message);
     const submit = Ui.element('button', { class: 'primary', type: 'submit' }, 'Entrar');
     const form = Ui.element('form', {
-      class: 'corners',
       onsubmit: async (event) => {
         event.preventDefault();
         submit.disabled = true;
@@ -28,13 +27,13 @@ export class LoginView {
       },
     },
     Ui.element('h1', {}, Ui.element('img', { src: 'favicon.svg', alt: '', width: 48, height: 48 }), 'blobyard'),
-    Ui.element('p', { class: 'suave' }, 'Console deste servidor. Entre com a chave raiz, a mesma de BLOBYARD_ROOT_ACCESS_KEY.'),
+    Ui.element('p', { class: 'soft' }, 'Console deste servidor. Entre com a chave raiz, a mesma de BLOBYARD_ROOT_ACCESS_KEY.'),
     Ui.field('Chave de acesso', accessKey),
     Ui.field('Segredo', secretKey),
     error,
     submit);
     document.title = 'Entrar · blobyard';
-    root.replaceChildren(Ui.element('main', { class: 'entry ground marked' }, form));
+    root.replaceChildren(Ui.element('main', { class: 'entry' }, form));
     accessKey.focus();
   }
 }

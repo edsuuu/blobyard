@@ -1,7 +1,6 @@
 import { Api } from './api.js';
 import { BucketsView } from './buckets-view.js';
 import { Dialog } from './dialog.js';
-import { Gauge } from './gauge.js';
 import { HealthView } from './health-view.js';
 import { KeysView } from './keys-view.js';
 import { LoginView } from './login-view.js';
@@ -11,6 +10,7 @@ import { Ui } from './ui.js';
 class App {
   api = new Api();
   dialog = new Dialog(document.getElementById('dialog'));
+  drawer = new Dialog(document.getElementById('drawer'));
   root = document.getElementById('root');
   session = null;
   visit = 0;
@@ -18,6 +18,7 @@ class App {
   async start() {
     this.api.onExpired = () => this.signOut('Sessão encerrada. Entre de novo.');
     window.addEventListener('hashchange', () => this.navigate());
+    ['scroll', 'resize'].forEach((event) => window.addEventListener(event, () => this.follow(), { passive: true }));
     try {
       const session = await this.api.call('GET', '/api/session');
       if (!session) {
@@ -33,21 +34,21 @@ class App {
   signIn(session) {
     this.session = session;
     this.api.csrf = session.csrf;
-    this.content = Ui.element('main', { id: 'content', tabindex: '-1' });
-    this.meter = Ui.element('a', { class: 'meter', href: '#/health' });
-    this.links = [['#/', 'bucket', 'Buckets'], ['#/keys', 'key', 'Chaves'], ['#/health', 'health', 'Saúde']]
+    this.content = Ui.element('main', { id: 'content', tabindex: '-1', 'aria-labelledby': 'title' });
+    this.trail = Ui.element('ol', { class: 'crumbs' });
+    this.links = [['#/keys', 'key', 'Chaves'], ['#/health', 'health', 'Saúde']]
       .map(([href, icon, label]) => Ui.element('a', { href }, Ui.icon(icon), label));
+    this.street = Ui.element('header', { class: 'street road' },
+      Ui.element('img', { src: 'favicon.svg', alt: 'blobyard', width: 28, height: 28 }),
+      Ui.element('nav', { class: 'path', 'aria-label': 'Caminho' }, this.trail),
+      Ui.element('nav', { class: 'sections', 'aria-label': 'Seções' }, this.links),
+      Ui.element('div', { class: 'who' },
+        Ui.element('span', { class: 'mono' }, session.accessKey),
+        Ui.button('Sair', { icon: 'exit', onclick: () => this.leave() })));
+    this.shell = Ui.element('div', { class: 'shell' }, this.street, this.content);
     this.root.replaceChildren(
       Ui.element('a', { class: 'skip', href: '#content', onclick: (event) => this.skip(event) }, 'Pular para o conteúdo'),
-      Ui.element('div', { class: 'shell' },
-        Ui.element('header', { class: 'rail ground' },
-          Ui.element('a', { class: 'brand', href: '#/' }, Ui.element('img', { src: 'favicon.svg', alt: '', width: 28, height: 28 }), 'blobyard'),
-          Ui.element('nav', { 'aria-label': 'Seções' }, this.links),
-          Ui.element('div', { class: 'rail-foot' },
-            this.meter,
-            Ui.element('span', { class: 'mono suave' }, session.accessKey),
-            Ui.button('Sair', { icon: 'exit', onclick: () => this.leave() }))),
-        this.content));
+      this.shell);
     this.navigate();
   }
 
@@ -55,9 +56,7 @@ class App {
     this.session = null;
     this.visit++;
     this.api.csrf = 'login';
-    if (this.dialog.node.open) {
-      this.dialog.close();
-    }
+    this.closeDialogs();
     new LoginView(this).show(this.root, message);
   }
 
@@ -80,60 +79,95 @@ class App {
     this.content.focus();
   }
 
+  closeDialogs() {
+    [this.dialog, this.drawer].filter(({ node }) => node.open).forEach((dialog) => dialog.close());
+  }
+
   view() {
     const [path, query] = location.hash.slice(1).split('?');
     const [, section = '', name = ''] = path.split('/');
     if (section === 'b') {
-      return { current: 0, screen: new ObjectsView(this, decodeURIComponent(name), new URLSearchParams(query)) };
+      return new ObjectsView(this, decodeURIComponent(name), new URLSearchParams(query));
     }
     if (section === 'keys') {
-      return { current: 1, screen: new KeysView(this) };
+      return new KeysView(this);
     }
     if (section === 'health') {
-      return { current: 2, screen: new HealthView(this) };
+      return new HealthView(this);
     }
-    return { current: 0, screen: new BucketsView(this) };
+    return new BucketsView(this);
+  }
+
+  // O caminho no alto é o título da tela e o jeito de voltar: o último trecho é o h1, os outros são links.
+  showPath() {
+    const steps = [['Pátio', '#/'], ...this.screen.path];
+    this.trail.replaceChildren(...steps.map(([label, href], position) => Ui.element('li', {},
+      position === steps.length - 1 ? Ui.element('h1', { id: 'title' }, label) : Ui.element('a', { href }, label))));
+    const [, section] = location.hash.split(/[/?]/);
+    this.links.forEach((link) => (link.hash === `#/${section}` ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
+    document.title = `${steps.at(-1)[0]} · blobyard`;
   }
 
   async navigate() {
     if (!this.session) {
       return;
     }
-    if (this.dialog.node.open) {
-      this.dialog.close();
-    }
-    const { current, screen } = this.view();
-    this.screen = screen;
-    this.links.forEach((link, position) => (position === current ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
+    this.closeDialogs();
+    this.screen = this.view();
+    this.showPath();
+    this.setYard(this.screen.yard);
     this.content.replaceChildren(Ui.element('div', { class: 'sheet loading', 'aria-busy': 'true', 'aria-label': 'Carregando' }, [1, 2, 3, 4].map(() => Ui.element('span'))));
+    scrollTo(0, 0);
     await this.render();
-    this.content.querySelector('h1')?.focus();
+    this.content.focus({ preventScroll: true });
   }
 
   async refresh(focus) {
     await this.render();
     const wanted = focus && this.content.querySelector(`[data-focus="${CSS.escape(focus)}"]`);
-    (wanted || this.content.querySelector('h1'))?.focus();
+    (wanted || this.content).focus({ preventScroll: !wanted });
   }
 
   async render() {
     const visit = ++this.visit;
     let nodes;
+    let yard;
     try {
       nodes = await this.screen.render();
+      yard = this.screen.yard;
     } catch (error) {
       nodes = [
-        Ui.element('h1', { tabindex: '-1' }, 'Não deu para carregar'),
-        Ui.element('div', { class: 'notice bad', role: 'alert' }, Ui.element('p', {}, error.message)),
-        Ui.button('Tentar de novo', { class: 'primary', onclick: () => this.navigate() }),
+        Ui.element('div', { class: 'failure' },
+          Ui.element('h2', {}, 'Não deu para carregar'),
+          Ui.element('div', { class: 'notice bad', role: 'alert' }, Ui.element('p', {}, error.message)),
+          Ui.button('Tentar de novo', { class: 'primary', onclick: () => this.navigate() })),
       ];
     }
     if (visit !== this.visit || !this.session) {
       return;
     }
     this.content.replaceChildren(...nodes.filter(Boolean));
-    document.title = `${this.content.querySelector('h1')?.textContent ?? 'Console'} · blobyard`;
+    this.setYard(yard);
+    this.follow();
     this.measure();
+  }
+
+  setYard(yard) {
+    this.yard?.node.remove();
+    this.yard = yard;
+    if (yard) {
+      this.shell.append(yard.node);
+    }
+  }
+
+  // follow diz ao CSS quanto da rua está à vista e põe a moldura do pátio no trecho da tabela que aparece.
+  follow() {
+    if (!this.session) {
+      return;
+    }
+    const bar = Math.max(this.street.getBoundingClientRect().bottom, 0);
+    document.documentElement.style.setProperty('--bar', `${bar}px`);
+    this.yard?.follow(bar);
   }
 
   async measure() {
@@ -141,13 +175,12 @@ class App {
     if (!health || !this.session) {
       return;
     }
-    this.meter.replaceChildren(
-      Gauge.draw(health),
-      Ui.element('span', {}, Ui.element('strong', {}, `${Ui.bytes(health.free)} livres`), health.writesSuspended ? 'Escrita suspensa' : `de ${Ui.bytes(health.total)}`));
+    this.yard?.showSpace(health);
+    const link = this.links[1];
     const problems = health.corrupted.length + (health.writesSuspended ? 1 : 0);
-    this.links[2].querySelector('.count')?.remove();
+    link.querySelector('.count')?.remove();
     if (problems) {
-      this.links[2].append(Ui.element('span', { class: 'count', title: 'Problemas na saúde' }, problems));
+      link.append(Ui.element('span', { class: 'count', title: 'Problemas na saúde' }, problems));
     }
   }
 
@@ -158,6 +191,7 @@ class App {
       this.toast(error.message);
       return;
     }
+    this.closeDialogs();
     this.toast(success);
     await this.refresh(focus);
   }

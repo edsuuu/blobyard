@@ -1,25 +1,24 @@
-// Confere o contraste WCAG 2.1 dos tokens de cor do console, nos temas claro e escuro.
+// Confere o contraste WCAG 2.1 dos tokens de cor do console e da página, nos temas claro e escuro.
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../internal/console/web/app.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../internal/console/web/yard.css', import.meta.url), 'utf8');
 
 const tokensIn = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(([, name, color]) => [name, color]));
 
 const light = css.match(/^:root\s*\{[^}]*\}/m)?.[0];
 const dark = css.match(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{[^}]*\}/)?.[0];
 if (!light || !dark) {
-  console.error('app.css precisa de um bloco :root e de um :root dentro de prefers-color-scheme: dark');
+  console.error('yard.css precisa de um bloco :root e de um :root dentro de prefers-color-scheme: dark');
   process.exit(1);
 }
 
-const surfaces = ['fundo', 'superficie', 'metal', 'metal-luz'];
-// Texto pede 4,5; contorno de controle, foco e contêiner sobre o chão pedem 3.
+const papers = ['ground', 'surface'];
+// Texto pede 4,5; contorno de controle, foco e contêiner sobre o chão pedem 3. --line e --mark são só divisa e tinta.
 const pairs = [
-  ...['texto', 'texto-suave'].flatMap((ink) => surfaces.map((paper) => [ink, paper, 4.5])),
-  ...['cobre', 'ok', 'perigo', 'aviso'].flatMap((ink) => ['fundo', 'superficie'].map((paper) => [ink, paper, 4.5])),
-  ['sobre-cobre', 'cobre', 4.5],
-  ...['borda-forte', 'cobre'].flatMap((ink) => surfaces.map((paper) => [ink, paper, 3])),
-  ...['aco', 'nervura'].flatMap((roof) => [['sobre-aco', roof, 4.5], [roof, 'metal', 3], [roof, 'superficie', 3]]),
+  ...['text', 'text-soft', 'accent', 'ok', 'danger', 'warning'].flatMap((ink) => papers.map((paper) => [ink, paper, 4.5])),
+  ...['accent', 'accent-rib'].map((paper) => ['on-accent', paper, 4.5]),
+  ...['steel', 'rib'].flatMap((roof) => [['on-steel', roof, 4.5], ...papers.map((paper) => [roof, paper, 3])]),
+  ...['paint', 'paint-soft'].map((ink) => [ink, 'road', 4.5]),
 ];
 
 const luminance = (hex) => {
