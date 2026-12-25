@@ -173,6 +173,34 @@ Defeitos achados e corrigidos:
 
 Os prints de 320, 375, 768 e 1440 px nos dois temas foram olhados no Chromium, em folhas com as larguras lado a lado. No Firefox e no WebKit valeu só a medição.
 
+### A página e o console como pátio
+
+Em 2026-12-25, com `@playwright/test` 1.66.1, sem janela, no macOS, um navegador por vez.
+
+`npx playwright test --workers=1` em `qa/`: 147 testes, 147 passaram, em 4,6 min.
+
+| Motor | Testes | Telas e estados | Medições (6 larguras x 2 temas x com e sem movimento) | Provas da inspeção | Interação |
+|---|---|---|---|---|---|
+| Chromium | 49 | 34 | 816 | 12 | 3 |
+| Firefox | 49 | 34 | 816 | 12 | 3 |
+| WebKit | 49 | 34 | 816 | 12 | 3 |
+
+Os três de interação: as setas andam no pátio da página e a linha de leitura acompanha; copiar os comandos levanta a cancela; tocar no contêiner do console leva a tabela até a linha.
+
+Depois dessa rodada mudou só a ordem da rua do título em celular com até 620 px de altura, com uma medida nova para o título não ficar atrás da linha de leitura. Os 5 testes da página e do design system rodaram de novo nos três motores: 15 passaram.
+
+| Comando | Resultado |
+|---|---|
+| `go vet ./internal/console/` e `go test ./internal/console/` | ok |
+| `node qa/console.mjs` | fluxo só com teclado: ok |
+| `node qa/contrast.mjs` | 44 pares ok |
+| `node qa/record.mjs` | pátio da página, 14 prints e `demo.mp4` (1440 x 900) gravados; o link assinado baixou o objeto e deu 403 com o objeto trocado |
+| `make site-check MEDIA=1` | 21 recursos, 15 mídias |
+
+Defeitos achados olhando as telas e corrigidos: página 48 px mais larga que a tela a 320, "cabeçalho" cortado a 768, comandos cortados na lateral do celular, cabeçalho do console com três linhas no tablet, nome comprido cortado no meio da linha na gaveta e título atrás da linha de leitura a 320 x 568.
+
+A primeira dobra foi comparada em cinza e invertida, a 360 px, com a folha dos topos dos outros projetos: não lembra nenhum. No Firefox e no WebKit valeu só a medição.
+
 ## Observações
 
 Para o dev. Nenhuma entrega dado errado.
@@ -189,5 +217,5 @@ Para o dev. Nenhuma entrega dado errado.
 - AWS CLI v2 na matriz completa (os scripts de `compat/cli` passam com o v2 no CI), clientes fora dos quatro oficiais e migração do MinIO.
 - Queda de energia em hardware real.
 - Safari de verdade (só o WebKit do Playwright), aparelho real e leitor de tela.
-- `make telas` no executor do GitHub: o job entrou no CI e ainda não rodou lá.
+- `make screens` no executor do GitHub depois do redesenho de 2026-12-25.
 - Endpoint por nome e DNS de verdade; o host virtual só com `localhost`.

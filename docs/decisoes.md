@@ -318,7 +318,7 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 6. **Os andares das versões aparecem deslocados 4 px na quina**, além dos 2 px de sombra por andar. Só com a sombra não dava para contar dois ou três andares.
 7. **A gaveta é um `<dialog>` modal.** O navegador já cuida do foco preso, do Esc e do resto inerte.
 8. **O pátio em pé fica fora da leitura de tela e do Tab**: repete a tabela, que é o caminho acessível. O espaço livre no pé dele é um link para a Saúde.
-9. **No celular o pátio em pé tem 44 px** e o espaço livre vai escrito de lado. A página mostra uma quadra por vez, e só os primeiros contêineres de cada uma, para a rua do título aparecer na primeira tela.
+9. **No celular o pátio em pé tem 44 px** e o espaço livre vai escrito de lado. A página mostra uma quadra por vez, e só os primeiros contêineres de cada uma, para a rua do título aparecer na primeira tela. Em tela com até 620 px de altura a rua vem antes das quadras, senão a linha de leitura a cobre.
 10. **Os comandos de "Rodar" quebram a linha no celular.** Antes rolavam de lado, e texto escondido na lateral não é lido. O botão copia o texto certo.
 11. **Ao trocar de tela no console o foco vai para o conteúdo**, que tem o título como rótulo.
 12. **A inspeção de telas aprendeu duas coisas**: barra grudada com fundo pode passar por cima do que rola, desde que a linha apareça no passo seguinte; e corte com reticências (`line-clamp`) não é defeito, porque o nome inteiro está logo abaixo.
