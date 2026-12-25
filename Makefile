@@ -4,7 +4,7 @@ export GOFLAGS := -p=2
 # completo.sh é a passada lenta da matriz: roda por make matriz.
 CLI_SCRIPTS := $(filter-out compat/cli/env.sh compat/cli/completo.sh,$(wildcard compat/cli/*.sh))
 
-.PHONY: build test ci site-check telas sdks compat compat-cli fio matriz medir
+.PHONY: build test ci site-check screens sdks compat compat-cli fio matriz medir
 
 build:
 	go build -o bin/blobyard ./cmd/blobyard
@@ -20,7 +20,7 @@ site-check:
 	node qa/site.mjs
 
 # Telas do console, a página e o design system no Chromium, no Firefox e no WebKit.
-telas:
+screens:
 	cd qa && npm ci --no-audit --no-fund --loglevel=error && npx playwright install $(if $(CI),--with-deps) && npx playwright test
 
 # SDKs JavaScript e PHP nas versões dos arquivos de trava.

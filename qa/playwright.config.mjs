@@ -8,9 +8,9 @@ const firefoxHome = fileURLToPath(new URL('.firefox', import.meta.url));
 mkdirSync(firefoxHome, { recursive: true });
 
 export default defineConfig({
-  testMatch: 'telas.spec.mjs',
-  globalSetup: './preparo.mjs',
-  outputDir: 'resultados',
+  testMatch: 'screens.spec.mjs',
+  globalSetup: './setup.mjs',
+  outputDir: 'results',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   workers: 2,

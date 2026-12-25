@@ -29,7 +29,7 @@
     --pintura: #46505A;
   }
 }
-@font-face { font-family: "National Park"; src: url(fontes/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "National Park"; src: url(fonts/national-park-800.woff2) format("woff2"); font-weight: 800; font-display: swap; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

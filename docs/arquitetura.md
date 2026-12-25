@@ -269,7 +269,7 @@ Custo medido nesta máquina (`docs/prototipo/fsync`): criar, sincronizar, renome
 @media (prefers-reduced-motion: reduce) { :root { --mov: 0ms; --mov-patio: 0ms; } }
 ```
 
-Contraste calculado (WCAG 2.1): texto sobre superfície 16,6 no claro e 13,6 no escuro; texto suave 6,4 e 6,6; cobre sobre superfície 5,5 e 6,7; texto do botão sobre cobre 5,5 e 7,4; perigo 6,5 e 6,7; ok 5,4 e 8,0; aviso 5,9 e 8,7; borda forte de controle, aço e nervura acima de 3. Todos passam em AA; `node qa/contraste.mjs` lê os tokens do CSS e confere cada par. `--borda` é só divisória decorativa; contorno de campo e de botão usa `--borda-forte`.
+Contraste calculado (WCAG 2.1): texto sobre superfície 16,6 no claro e 13,6 no escuro; texto suave 6,4 e 6,6; cobre sobre superfície 5,5 e 6,7; texto do botão sobre cobre 5,5 e 7,4; perigo 6,5 e 6,7; ok 5,4 e 8,0; aviso 5,9 e 8,7; borda forte de controle, aço e nervura acima de 3. Todos passam em AA; `node qa/contrast.mjs` lê os tokens do CSS e confere cada par. `--borda` é só divisória decorativa; contorno de campo e de botão usa `--borda-forte`.
 
 **Teclado:** ordem de tabulação segue a leitura; `Enter` abre; `Delete` pede confirmação em diálogo com foco preso e `Esc` para sair; foco sempre visível; alvo mínimo de 32 px; regiões com rótulo e avisos em `aria-live`.
 

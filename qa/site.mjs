@@ -1,12 +1,12 @@
 // Confere a página estática: estrutura, textos alternativos, nenhum recurso de fora, mídias
-// listadas em site/media/LEIAME.md e a paleta igual à do console. MEDIA=1 exige toda mídia.
+// listadas em site/media/README.md e a paleta igual à do console. MEDIA=1 exige toda mídia.
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('site/index.html');
 const css = read('site/site.css');
-const listed = [...read('site/media/LEIAME.md').matchAll(/`([\w-]+\.(?:png|mp4|webp))`/g)].map(([, name]) => `media/${name}`);
+const listed = [...read('site/media/README.md').matchAll(/`([\w-]+\.(?:png|mp4|webp))`/g)].map(([, name]) => `media/${name}`);
 const failures = [];
 const check = (passes, message) => passes || failures.push(message);
 
@@ -42,7 +42,7 @@ for (const resource of resources) {
     continue;
   }
   if (resource.startsWith('media/')) {
-    check(listed.includes(resource), `mídia fora do LEIAME.md: ${resource}`);
+    check(listed.includes(resource), `mídia fora do README.md: ${resource}`);
     if (resource.endsWith('.mp4')) {
       continue;
     }

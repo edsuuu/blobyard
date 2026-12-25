@@ -1,4 +1,4 @@
-// Sobe um blobyard de verdade com dados fictícios e serve as páginas estáticas para qa/telas.spec.mjs.
+// Sobe um blobyard de verdade com dados fictícios e serve as páginas estáticas para qa/screens.spec.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { temporaryFolder } from './cdp.mjs';
-import { apiSession, firstPort, startMultipart, startServer, stopServer } from './servidor.mjs';
+import { apiSession, firstPort, startMultipart, startServer, stopServer } from './server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain' };

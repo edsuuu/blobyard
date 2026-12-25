@@ -1,5 +1,5 @@
 // Grava os prints e o vídeo da página com o console de um blobyard de verdade e dados fictícios.
-// Uso: node qa/gravar.mjs. Precisa do Chrome e do ffmpeg; BLOBYARD_BIN reaproveita um binário pronto.
+// Uso: node qa/record.mjs. Precisa do Chrome e do ffmpeg; BLOBYARD_BIN reaproveita um binário pronto.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Browser, sleep, temporaryFolder } from './cdp.mjs';
-import { accessKey, apiSession, secretKey, startMultipart, startServer, stopServer } from './servidor.mjs';
+import { accessKey, apiSession, secretKey, startMultipart, startServer, stopServer } from './server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const media = join(root, 'site/media');

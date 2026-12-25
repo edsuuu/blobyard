@@ -1,5 +1,5 @@
 // Faz o fluxo do critério 26 no console só com teclado e confere segurança, foco e movimento reduzido.
-// Largura, temas e motores de cada tela são de qa/telas.spec.mjs.
+// Largura, temas e motores de cada tela são de qa/screens.spec.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Browser, sleep, temporaryFolder } from './cdp.mjs';
-import { accessKey, apiSession, secretKey, startMultipart, startServer, stopServer } from './servidor.mjs';
+import { accessKey, apiSession, secretKey, startMultipart, startServer, stopServer } from './server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const hostile = '<img src=x onerror=alert(1)>.txt';

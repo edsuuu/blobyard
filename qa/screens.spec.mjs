@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { deepFolder, longBucket, longName } from './preparo.mjs';
+import { deepFolder, longBucket, longName } from './setup.mjs';
 
 const sizes = [[320, 568], [375, 812], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]];
 const themes = [['light', 'claro'], ['dark', 'escuro']];
