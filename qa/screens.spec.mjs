@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { deepFolder, longBucket, longName } from './setup.mjs';
 
 const sizes = [[320, 568], [375, 812], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]];
-const themes = [['light', 'claro'], ['dark', 'escuro']];
+const themes = ['light', 'dark'];
 const motions = ['no-preference', 'reduce'];
 
 // inspect roda na página e devolve o que está errado na tela aberta. Com diálogo aberto, só ele conta:
@@ -77,10 +77,12 @@ async function inspect({ isReduced }) {
     let isCut = false;
     let isScrollable = false;
     for (const each of ancestors(node)) {
-      const { overflowX, overflowY } = getComputedStyle(each);
+      const { overflowX, overflowY, webkitLineClamp } = getComputedStyle(each);
       if (overflowX === 'visible' && overflowY === 'visible' || each === scroller) {
         continue;
       }
+      // Corte com reticências é de propósito, e o texto inteiro está em outro lugar da tela.
+      isScrollable ||= webkitLineClamp !== 'none';
       const box = each.getBoundingClientRect();
       isCut ||= !isScrollable && (hides(overflowX) && (left < box.left - 1 || right > box.right + 1) || hides(overflowY) && (top < box.top - 1 || bottom > box.bottom + 1));
       isScrollable ||= scrolls(overflowX) || scrolls(overflowY);
@@ -88,6 +90,8 @@ async function inspect({ isReduced }) {
     }
     return { left, top, right, bottom, isCut, isScrollable };
   };
+
+  const barOf = (node) => ancestors(node).find((each) => getComputedStyle(each).position === 'sticky');
 
   const lines = [];
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
@@ -131,16 +135,17 @@ async function inspect({ isReduced }) {
   }
 
   // Sobreposição: dois textos no mesmo lugar. O retângulo da linha inclui a folga da fonte, tirada aqui.
+  // Barra grudada tem fundo e passa por cima do que rola: só conta com texto da mesma barra.
   // Ficam de fora o aviso, que some em 6 segundos, e o atalho "Pular", que só existe com o foco nele.
   const isPassing = (node) => node.closest('.toasts, .skip');
   const inked = lines.filter(({ owner }) => !isPassing(owner)).map((line) => {
     const slack = (line.bottom - line.top) / 4;
-    return { ...line, top: line.top + slack, bottom: line.bottom - slack };
+    return { ...line, bar: barOf(line.owner), top: line.top + slack, bottom: line.bottom - slack };
   }).sort((first, second) => first.top - second.top);
   inked.forEach((line, position) => {
     for (let next = position + 1; next < inked.length && inked[next].top < line.bottom; next++) {
       const other = inked[next];
-      if (other.text !== line.text && other.left < line.right - 1 && line.left < other.right - 1) {
+      if (other.text !== line.text && other.bar === line.bar && other.left < line.right - 1 && line.left < other.right - 1) {
         problems.add(`texto sobreposto: ${describe(line.owner)} e ${describe(other.owner)}`);
       }
     }
@@ -171,7 +176,7 @@ async function inspect({ isReduced }) {
   // Desce a tela inteira e confere o que está por cima do meio de cada linha e de cada controle.
   let pending = [...lines, ...controls];
   const view = dialog?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
-  for (let offset = 0; pending.length; offset += (view.bottom - view.top) * 0.8) {
+  for (let offset = 0; pending.length; offset += (view.bottom - view.top) * 0.6) {
     scroller.scrollTo({ top: offset, behavior: 'instant' });
     const moved = scroller.scrollTop;
     pending = pending.filter(({ owner, left, right, top, bottom }) => {
@@ -180,6 +185,11 @@ async function inspect({ isReduced }) {
         return true;
       }
       const above = document.elementFromPoint((left + right) / 2, y);
+      // Debaixo de uma barra grudada, a linha ainda aparece no passo seguinte da rolagem.
+      const bar = above && barOf(above);
+      if (bar && !bar.contains(owner)) {
+        return true;
+      }
       if (!above || !(owner.contains(above) || isPassing(above))) {
         problems.add(`coberto: ${describe(owner)} por ${above ? describe(above) : 'nada'}`);
       }
@@ -253,38 +263,38 @@ function watch(page) {
   return problems;
 }
 
-async function shoot(page, name, width, label) {
+async function shoot(page, name, width, theme) {
   const folder = process.env.PRINTS;
   if (!folder || test.info().project.name !== 'chromium' || ![320, 375, 768, 1440].includes(width)) {
     return;
   }
   const session = await page.context().newCDPSession(page);
-  // A página e o design system saem inteiros. Do console, no trilho lateral e com diálogo, só o que cabe na tela; no resto, as primeiras fichas.
+  // A página e o design system saem inteiros. Do console, em tela larga e com diálogo, só o que cabe na tela; no resto, as primeiras fichas.
   const { y, height } = await page.evaluate((limit) => {
     if (document.querySelector('dialog[open]')) {
       return { y: scrollY, height: innerHeight };
     }
     return { y: 0, height: Math.min(document.documentElement.scrollHeight, limit ?? innerHeight) };
-  }, /^(pagina|design)/.test(name) ? 12_000 : (width < 1024 && 2400) || null);
+  }, /^(site|design)/.test(name) ? 12_000 : (width < 1024 && 2400) || null);
   const { data } = await session.send('Page.captureScreenshot', { format: 'webp', quality: 80, captureBeyondViewport: true, clip: { x: 0, y, width, height, scale: 1 } });
   await session.detach();
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, `${name}-${width}-${label}.webp`), data, 'base64');
+  writeFileSync(join(folder, `${name}-${width}-${theme}.webp`), data, 'base64');
 }
 
 // sweep passa a tela por todas as combinações. reopen refaz, em cada uma, o que não sobrevive à troca.
 async function sweep(page, name, { reopen, also } = {}) {
   for (const [width, height] of sizes) {
-    for (const [colorScheme, label] of themes) {
+    for (const colorScheme of themes) {
       for (const reducedMotion of motions) {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ colorScheme, reducedMotion });
         await reopen?.();
-        const where = `${name}, ${width} px, ${label}, movimento ${reducedMotion}`;
-        await also?.({ width, height, label, reducedMotion, where });
+        const where = `${name}, ${width} px, ${colorScheme}, movimento ${reducedMotion}`;
+        await also?.({ width, where });
         expect.soft(await page.evaluate(inspect, { isReduced: reducedMotion === 'reduce' }), where).toEqual([]);
         if (reducedMotion === 'reduce') {
-          await shoot(page, name, width, label);
+          await shoot(page, name, width, colorScheme);
         }
       }
     }
@@ -310,46 +320,47 @@ async function pickLongFile(page) {
 // Cada tela do console: endereço, o que preparar antes, como chegar no estado e o texto que prova que chegou.
 // failsOnPurpose são os estados de erro: o navegador anota no console a resposta recusada que os provoca.
 const screens = [
-  { name: 'entrar', isAnonymous: true, sees: 'Entre com a chave raiz' },
-  { name: 'entrar-recusado', isAnonymous: true, failsOnPurpose: true, sees: 'Muitas senhas erradas', open: async (page) => {
+  { name: 'login', isAnonymous: true, sees: 'Entre com a chave raiz' },
+  { name: 'login-refused', isAnonymous: true, failsOnPurpose: true, sees: 'Muitas senhas erradas', open: async (page) => {
     await page.route(at('/api/session'), (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 429, json: { error: 'Muitas senhas erradas. Tente de novo em 60 segundos.' } }) : route.continue()));
     await page.getByLabel('Chave de acesso').fill('admin');
     await page.getByLabel('Segredo').fill('errado');
     await button(page, 'Entrar').click();
   } },
   { name: 'buckets', sees: longBucket },
-  { name: 'buckets-pular', sees: 'Pular para o conteúdo', open: (page) => page.locator('.skip').focus() },
-  { name: 'buckets-vazio', before: answer('/api/buckets', []), sees: 'Nenhum bucket ainda' },
-  { name: 'carregando', before: (page) => page.route(at('/api/buckets'), () => {}), open: (page) => expect(page.locator('.loading')).toBeVisible() },
-  { name: 'erro', failsOnPurpose: true, before: (page) => page.route(at('/api/buckets'), (route) => route.abort()), sees: 'Não deu para carregar' },
-  { name: 'sair-recusado', failsOnPurpose: true, before: (page) => page.route(at('/api/session'), (route) => (route.request().method() === 'DELETE' ? route.abort() : route.continue())), sees: longBucket, reopen: async (page) => {
+  { name: 'buckets-skip', sees: 'Pular para o conteúdo', open: (page) => page.locator('.skip').focus() },
+  { name: 'buckets-empty', before: answer('/api/buckets', []), sees: 'Nenhum bucket ainda' },
+  { name: 'loading', before: (page) => page.route(at('/api/buckets'), () => {}), open: (page) => expect(page.locator('.loading')).toBeVisible() },
+  { name: 'failure', failsOnPurpose: true, before: (page) => page.route(at('/api/buckets'), (route) => route.abort()), sees: 'Não deu para carregar' },
+  { name: 'logout-refused', failsOnPurpose: true, before: (page) => page.route(at('/api/session'), (route) => (route.request().method() === 'DELETE' ? route.abort() : route.continue())), sees: longBucket, reopen: async (page) => {
     // O aviso some em 6 segundos: cada medida pede um novo.
     await page.locator('.toast').evaluateAll((toasts) => toasts.forEach((toast) => toast.remove()));
     await button(page, 'Sair').click();
     await expect(page.getByText('Você ainda não saiu')).toBeVisible();
   } },
-  { name: 'confirmar-bucket', open: click(`Apagar ${longBucket}`), sees: 'Só um bucket vazio' },
-  { name: 'objetos', hash: '#/b/backups', sees: 'configuracao.tar' },
-  { name: 'muitos-objetos', hash: '#/b/artefatos-de-build', open: click('Carregar mais'), sees: 'pacote-0230.zip' },
-  { name: 'pasta-funda', hash: `#/b/backups?prefix=${encodeURIComponent(deepFolder)}`, sees: 'anexo.pdf' },
-  { name: 'bucket-vazio', hash: `#/b/${longBucket}`, sees: 'Bucket vazio' },
-  { name: 'versoes', hash: '#/b/fotos?prefix=viagem/&versions=1', sees: 'Marcador de exclusão' },
-  { name: 'confirmar', hash: '#/b/backups', open: click(`Apagar ${longName}`), sees: 'Não há como desfazer' },
-  { name: 'confirmar-restaurar', hash: '#/b/suspenso?versions=1', open: (page) => page.getByRole('button', { name: /^Restaurar notas/ }).click(), sees: 'substituída de vez' },
-  { name: 'detalhe', hash: '#/b/backups', open: click(longName), sees: 'cada um com SHA-256' },
-  { name: 'detalhe-dano', hash: '#/b/backups', open: click('imagem-do-servidor.tar.zst'), sees: 'Há um bloco com dano' },
+  { name: 'delete-bucket', open: click(`Apagar ${longBucket}`), sees: 'Só um bucket vazio' },
+  { name: 'objects', hash: '#/b/backups', sees: 'configuracao.tar' },
+  { name: 'many-objects', hash: '#/b/artefatos-de-build', open: click('Carregar mais'), sees: 'pacote-0230.zip' },
+  { name: 'deep-folder', hash: `#/b/backups?prefix=${encodeURIComponent(deepFolder)}`, sees: 'anexo.pdf' },
+  { name: 'bucket-empty', hash: `#/b/${longBucket}`, sees: 'Bucket vazio' },
+  { name: 'versions', hash: '#/b/fotos?prefix=viagem/&versions=1', sees: 'Marcador de exclusão' },
+  { name: 'delete-object', hash: '#/b/backups', open: click(`Apagar ${longName}`), sees: 'Não há como desfazer' },
+  { name: 'restore-over', hash: '#/b/suspenso?versions=1', open: (page) => page.getByRole('button', { name: /^Restaurar notas/ }).click(), sees: 'substituída de vez' },
+  { name: 'drawer', hash: '#/b/backups', open: click(longName), sees: 'cada um com SHA-256' },
+  { name: 'drawer-damaged', hash: '#/b/backups', open: click('imagem-do-servidor.tar.zst'), sees: 'Há um bloco com dano' },
+  { name: 'drawer-versions', hash: '#/b/fotos?prefix=viagem/', open: click(longName), sees: 'Restaurar' },
   { name: 'link', hash: '#/b/backups', open: openLink, sees: 'Vale por' },
-  { name: 'link-gerado', hash: '#/b/backups', open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'X-Amz-Signature' },
-  { name: 'link-recusado', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/link', { error: 'Endereço inválido. Use http:// ou https:// e o nome do servidor, sem caminho.' }, 400), open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'Endereço inválido' },
-  { name: 'envio', hash: '#/b/backups', open: click('Enviar arquivos'), sees: 'Até 5 GiB cada' },
-  { name: 'enviando', hash: '#/b/backups', before: (page) => page.route(at('/api/buckets/backups/object'), () => {}), open: pickLongFile, sees: 'Enviando 1 de 1' },
-  { name: 'envio-recusado', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/object', { error: 'O espaço livre chegou à reserva.' }, 507), open: pickLongFile, sees: 'O espaço livre chegou à reserva' },
-  { name: 'chaves', hash: '#/keys', sees: 'Somente leitura' },
-  { name: 'chaves-vazio', hash: '#/keys', before: answer('/api/keys', []), sees: 'Nenhuma chave extra' },
-  { name: 'chave-criada', hash: '#/keys', before: (page) => page.route(at('/api/keys'), (route) => (route.request().method() === 'POST' ? route.fulfill({ json: { accessKey: 'BLOBYARDEXEMPLO23456', secret: 'exemplo-de-segredo-com-quarenta-caracteres' } }) : route.continue())), open: click('Criar chave'), sees: 'Copie o segredo agora' },
-  { name: 'revogar', hash: '#/keys', open: (page) => page.getByRole('button', { name: /^Revogar/ }).first().click(), sees: 'para de funcionar' },
-  { name: 'saude', hash: '#/health', sees: 'video-do-evento.mp4' },
-  { name: 'saude-suspensa', hash: '#/health', before: (page) => page.route(at('/api/health'), async (route) => {
+  { name: 'link-ready', hash: '#/b/backups', open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'X-Amz-Signature' },
+  { name: 'link-refused', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/link', { error: 'Endereço inválido. Use http:// ou https:// e o nome do servidor, sem caminho.' }, 400), open: async (page) => { await openLink(page); await button(page, 'Gerar link').click(); }, sees: 'Endereço inválido' },
+  { name: 'upload', hash: '#/b/backups', open: click('Enviar arquivos'), sees: 'Até 5 GiB cada' },
+  { name: 'uploading', hash: '#/b/backups', before: (page) => page.route(at('/api/buckets/backups/object'), () => {}), open: pickLongFile, sees: 'Enviando 1 de 1' },
+  { name: 'upload-refused', hash: '#/b/backups', failsOnPurpose: true, before: answer('/api/buckets/backups/object', { error: 'O espaço livre chegou à reserva.' }, 507), open: pickLongFile, sees: 'O espaço livre chegou à reserva' },
+  { name: 'keys', hash: '#/keys', sees: 'Somente leitura' },
+  { name: 'keys-empty', hash: '#/keys', before: answer('/api/keys', []), sees: 'Nenhuma chave extra' },
+  { name: 'key-created', hash: '#/keys', before: (page) => page.route(at('/api/keys'), (route) => (route.request().method() === 'POST' ? route.fulfill({ json: { accessKey: 'BLOBYARDEXEMPLO23456', secret: 'exemplo-de-segredo-com-quarenta-caracteres' } }) : route.continue())), open: click('Criar chave'), sees: 'Copie o segredo agora' },
+  { name: 'key-revoke', hash: '#/keys', open: (page) => page.getByRole('button', { name: /^Revogar/ }).first().click(), sees: 'para de funcionar' },
+  { name: 'health', hash: '#/health', sees: 'video-do-evento.mp4' },
+  { name: 'health-suspended', hash: '#/health', before: (page) => page.route(at('/api/health'), async (route) => {
     const response = await route.fetch();
     const health = await response.json();
     const lastScrub = { finished: '2026-12-22T03:10:00Z', versions: 1284, corrupt: 0, unverified: 0, orphans: 2, uploads: 1 };
@@ -375,7 +386,7 @@ for (const { name, hash = '#/', isAnonymous, failsOnPurpose, before, open, sees,
       reopen: reopen && (() => reopen(page)),
       also: async ({ where }) => {
         if (!isAnonymous && !await page.locator('dialog[open]').count()) {
-          await expect.soft(page.locator('nav a').filter({ visible: true }), where).toHaveCount(3);
+          await expect.soft(page.locator('.sections a, h1#title').filter({ visible: true }), where).toHaveCount(3);
         }
       },
     });
@@ -385,39 +396,21 @@ for (const { name, hash = '#/', isAnonymous, failsOnPurpose, before, open, sees,
 
 const site = process.env.SITE_URL ?? `${process.env.QA_PAGES}/site/`;
 
-// O contêiner em cobre chega pendurado no pórtico nos primeiros segundos. Com a animação parada no meio
-// do caminho, nada do pátio pode aparecer por cima da moldura do print.
-const coveredByGantry = (moment) => {
-  const moving = document.getAnimations().filter((animation) => ['carry', 'leave'].includes(animation.animationName));
-  moving.forEach((animation) => {
-    animation.pause();
-    animation.currentTime = moment;
-  });
-  const { left, top, right, bottom } = document.querySelector('.shot').getBoundingClientRect();
-  let covered = 0;
-  for (let x = left + 1; x < right; x += 2) {
-    for (let y = top + 1; y < Math.min(bottom, innerHeight); y += 40) {
-      covered += Boolean(document.elementFromPoint(x, y)?.closest('.yard'));
-    }
-  }
-  return { covered, moving: moving.length };
-};
-
-test('página: pagina', async ({ page }) => {
+test('página: site', async ({ page }) => {
   const problems = watch(page);
-  await sweep(page, 'pagina', {
+  await sweep(page, 'site', {
     reopen: () => page.goto(site),
-    also: async ({ width, reducedMotion, where }) => {
-      await expect.soft(page.locator('nav a').filter({ visible: true }), where).toHaveCount(4);
-      for (const moment of reducedMotion === 'reduce' ? [] : [1400, 1900, 2000, 2500]) {
-        expect.soft(await page.evaluate(coveredByGantry, moment), `${where}, pórtico aos ${moment} ms`).toEqual({ covered: 0, moving: 2 });
-      }
-      const command = await page.locator('.run pre code').evaluate((code) => {
+    also: async ({ width, where }) => {
+      await expect.soft(page.locator('.sign, .top .button').filter({ visible: true }), where).toHaveCount(4);
+      const command = await page.locator('.gate pre code').evaluate((code) => {
         const range = document.createRange();
         range.selectNodeContents(code);
         return { drawn: Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(code).lineHeight)), written: code.textContent.split('\n').length };
       });
-      expect.soft(command.drawn, `${where}: comando de "Rodar" quebrado no meio`).toBe(command.written);
+      // No celular o comando quebra a linha em vez de rolar de lado; o botão copia o texto certo.
+      if (width >= 768) {
+        expect.soft(command.drawn, `${where}: comando de "Rodar" quebrado no meio`).toBe(command.written);
+      }
       expect.soft(await page.evaluate(() => document.fonts.check('800 20px "National Park"')), where).toBe(true);
       expect.soft(await page.locator('h1').boundingBox().then((box) => box.width), where).toBeLessThanOrEqual(width);
     },
@@ -425,14 +418,49 @@ test('página: pagina', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('página: pagina-byte', async ({ page }) => {
+test('página: site-byte', async ({ page }) => {
   const problems = watch(page);
   await page.goto(site);
   await page.getByLabel('Trocar um byte').check();
   await expect(page.getByText('O hash do bloco 2 não bate')).toBeVisible();
   await page.locator('.skip').focus();
-  await sweep(page, 'pagina-byte');
+  await sweep(page, 'site-byte');
   expect(problems).toEqual([]);
+});
+
+test('página: o pátio anda pelas setas e a leitura acompanha', async ({ page }) => {
+  await page.goto(site);
+  const [first, second] = [0, 1].map((position) => page.locator('.a .box').nth(position));
+  await first.focus();
+  await expect(page.locator('.reading strong')).toHaveText('acervo-2026-10.tar.zst');
+  await page.keyboard.press('ArrowRight');
+  await expect(second).toBeFocused();
+  await expect(second).toHaveClass(/picked/);
+  await expect(page.locator('.map .picked')).toHaveCount(1);
+  await expect(page.locator('.reading strong')).toHaveText('acervo-2026-11.tar.zst');
+  await page.keyboard.press('End');
+  await expect(page.locator('.a .box').last()).toBeFocused();
+  await expect(page.locator('.a .box[tabindex="0"]')).toHaveCount(1);
+});
+
+test('página: copiar os comandos levanta a cancela', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => (window.copied = text) } }));
+  await page.goto(site);
+  await button(page, 'Copiar comandos').click();
+  await expect(button(page, 'Copiado')).toBeVisible();
+  await expect(page.locator('.gate')).toHaveClass(/open/);
+  expect(await page.evaluate(() => window.copied)).toMatch(/^git clone .*\n[\s\S]*serve --data \.\/dados$/);
+});
+
+test('console: tocar no contêiner leva a tabela até a linha dele', async ({ page, context }) => {
+  const [name, value] = process.env.QA_COOKIE.split('=');
+  await context.addCookies([{ name, value, url: process.env.QA_CONSOLE }]);
+  await page.goto(`${process.env.QA_CONSOLE}/#/b/artefatos-de-build`);
+  const last = page.locator('#content tbody tr').last();
+  await expect(last).not.toBeInViewport();
+  const lane = await page.locator('.lane').boundingBox();
+  await page.mouse.click(lane.x + lane.width / 2, lane.y + lane.height - 10);
+  await expect(last).toBeInViewport();
 });
 
 test('página: design-system', async ({ page }) => {
@@ -445,16 +473,16 @@ test('página: design-system', async ({ page }) => {
 // A prova de que a inspeção pega o que promete: cada estrago tem de aparecer com o nome dele.
 const damages = [
   ['rolagem lateral', 'body { overflow: visible } footer p { width: 1200px; max-width: none }'],
-  ['texto fora da tela', '.lead { width: 1200px; max-width: none }'],
-  ['texto cortado', '.lead { height: 20px; overflow: hidden }'],
-  ['texto vaza da caixa', '.button { width: 60px; white-space: nowrap }'],
+  ['texto fora da tela', '.top p { width: 1200px }'],
+  ['texto cortado', '.top p { height: 20px; overflow: hidden }'],
+  ['texto vaza da caixa', '.button { width: 40px; padding: 0 }'],
   ['palavra partida', 'h1 { width: 60px; overflow-wrap: anywhere }'],
-  ['texto sobreposto', '.segment .intro { margin-top: -40px }'],
-  ['coberto', '.hero { position: relative } .hero::after { content: ""; position: absolute; inset: 0; background: var(--fundo); z-index: 9 }'],
-  ['alvo menor que 24 px', '.top nav a { min-height: 18px; line-height: 18px }'],
+  ['texto sobreposto', '.plate p { margin-top: -60px }'],
+  ['coberto', '.top { position: relative } .top::after { content: ""; position: absolute; inset: 0; background: var(--ground); z-index: 9 }'],
+  ['alvo menor que 24 px', '.brand { height: 18px; min-height: 0 }'],
   ['controle fora da tela', '.button { position: relative; left: 340px }'],
-  ['contraste', '.lead { color: #8a8a8a }'],
-  ['movimento', 'h1 { animation: carry 9s infinite !important }'],
+  ['contraste', '.top p { color: #8a8a8a }'],
+  ['movimento', 'h1 { animation: lower 9s infinite !important }'],
   ['imagem quebrada', ''],
 ];
 for (const [problem, style] of damages) {

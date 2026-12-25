@@ -10,7 +10,7 @@ import { temporaryFolder } from './cdp.mjs';
 import { apiSession, firstPort, startMultipart, startServer, stopServer } from './server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.txt': 'text/plain' };
 
 export const longBucket = 'um-bucket-com-o-nome-mais-comprido-que-a-regra-do-s3-deixa-usar';
 export const longName = `relatorio-consolidado-${'sem-espaco-'.repeat(16)}final.pdf`;

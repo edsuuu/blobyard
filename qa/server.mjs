@@ -53,7 +53,7 @@ export async function apiSession(server) {
 }
 
 // signed faz o mínimo de SigV4 para o envio em partes, que o console não cria. A query vem em ordem.
-async function signed(api, method, path, query, body = '') {
+export async function signed(api, method, path, query, body = '') {
   const host = new URL(api).host;
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   const scope = `${stamp.slice(0, 8)}/us-east-1/s3/aws4_request`;
@@ -75,11 +75,12 @@ async function signed(api, method, path, query, body = '') {
   return text;
 }
 
-// startMultipart abre um envio em partes e, com part, manda a primeira e o deixa pela metade.
-export async function startMultipart(api, bucket, key, part) {
+// startMultipart abre um envio em partes, manda as que receber e o deixa pela metade.
+export async function startMultipart(api, bucket, key, parts = []) {
   const path = `/${bucket}/${key}`;
   const [, uploadId] = (await signed(api, 'POST', path, 'uploads=')).match(/<UploadId>([^<]+)</);
-  if (part) {
-    await signed(api, 'PUT', path, `partNumber=1&uploadId=${encodeURIComponent(uploadId)}`, part);
+  for (const [position, part] of parts.entries()) {
+    await signed(api, 'PUT', path, `partNumber=${position + 1}&uploadId=${encodeURIComponent(uploadId)}`, part);
   }
+  return uploadId;
 }
