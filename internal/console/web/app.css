@@ -1,5 +1,7 @@
 /* O console: rua com o caminho no alto, tabela na largura toda e o pátio em pé na borda direita. */
 :root { --row: 36px; --bar: 64px; --lane: 96px; --edge: var(--s5); }
+/* A rua e o cabeçalho da tabela ficam grudados no alto: quem volta com Shift+Tab não pode parar atrás deles */
+html { scroll-padding-top: calc(var(--bar) + 44px); }
 body { font-size: 14px; line-height: 1.5; }
 h2 { font-size: 20px; }
 .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -82,8 +84,12 @@ td.row-actions > div { display: flex; justify-content: flex-end; }
 .lane.many { --gap: 2px; }
 .lane.crowded { --gap: 0px; }
 .lane .box { --lay: 0deg; flex: 0 1 calc(var(--length) * 11px); }
+/* Abaixo de 12 px a exclamação não se lê: fica só a hachura */
+.lane .damaged { container-type: size; }
+.lane .damaged::after { font-size: min(18px, 96cqh); }
+@container (max-height: 11.9px) { .lane .damaged::after { display: none; } }
 /* Com centenas, cada um tem 3 px: a nervura some e fica só o vão, em proporção */
-.lane.crowded .box { background: linear-gradient(var(--roof) 70%, var(--ground) 0); box-shadow: none; }
+.lane.crowded .box:not(.damaged) { background: linear-gradient(var(--roof) 70%, var(--ground) 0); box-shadow: none; }
 /* A moldura mostra o trecho da tabela que está na tela */
 .frame { position: absolute; z-index: 1; inset-inline: 3px; top: 0; border: 2px solid var(--text); pointer-events: none; }
 .free { display: block; padding: var(--s3) 10px; border-top: 2px solid var(--text-soft); color: var(--text); font-size: 12px; line-height: 1.35; text-decoration: none; }
@@ -137,7 +143,7 @@ dialog { padding: 0; border: 0; background: var(--surface); color: var(--text); 
 dialog::backdrop { background: rgb(8 10 12 / .55); }
 #dialog { width: min(560px, calc(100vw - var(--s5))); max-height: calc(100vh - var(--s5)); box-shadow: 0 0 0 4px var(--text-soft); }
 #dialog[open] { animation: lower var(--drop); }
-#drawer { inset: 0 0 0 auto; width: min(520px, 100vw); height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; }
+#drawer { inset: 0 0 0 auto; width: min(520px, 100vw); height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; scroll-padding-top: 120px; }
 #drawer[open] { animation: slide var(--drop); }
 @keyframes slide { from { translate: 100% 0; } }
 .dialog-body { display: grid; gap: var(--s4); padding: var(--s5); }

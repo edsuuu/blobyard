@@ -20,6 +20,10 @@ for (const block of document.querySelectorAll('.block')) {
     if (target.matches('.box')) {
       boxes.forEach((box) => (box.tabIndex = box === target ? 0 : -1));
       pick(target);
+      // O Firefox não rola até o contêiner que já aparece em parte, mesmo com metade atrás da leitura.
+      if (target.matches(':focus-visible')) {
+        target.scrollIntoView({ block: 'nearest' });
+      }
     }
   });
   block.addEventListener('keydown', (event) => {
