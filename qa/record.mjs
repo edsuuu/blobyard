@@ -226,7 +226,7 @@ async function yardMarkup() {
     assert.equal(found.length, pending[key], `partes de ${key}`);
     for (const [number, size, etag] of found) {
       const isLast = Number(number) === found.length;
-      parts.push({ length: 1, html: () => box(1, `${key}, parte ${number} de ${found.length}`, Ui.bytes(Number(size)), `Gravada e à espera das outras; ETag ${etag.replace(/&quot;|"/g, '').slice(0, 12)}`, 'upright', isLast && 'tail') });
+      parts.push({ length: 1, html: () => box(1, `${key}, parte ${number} de ${found.length}`, Ui.bytes(Number(size)), `Gravada e à espera das outras; ETag ${etag.match(/[0-9a-f]{32}/)[0].slice(0, 12)}`, 'upright', isLast && 'tail') });
     }
   }
 
