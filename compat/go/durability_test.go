@@ -307,10 +307,25 @@ func TestCorrupcao(t *testing.T) {
 	}
 	wantObject(t, server.Client(), "k", content)
 
+	// Um byte a menos corta só o hash do último bloco, que tem 17 bytes.
 	if err := os.Truncate(path, int64(len(good)-1)); err != nil {
 		t.Fatal(err)
 	}
+	wantRange(0, 1000)
+	wantRange(0, 4*block-1)
+	wantStatus500(rangeOf(4*block, len(content)-1))
+	received, err = get(server.Client(withoutRetry), "k", "")
+	if !errors.Is(err, io.ErrUnexpectedEOF) || !bytes.Equal(received, content[:4*block]) {
+		t.Errorf("arquivo cortado: %d bytes, %v; esperado corte depois de %d", len(received), err, 4*block)
+	}
+
+	// Cortado no primeiro bloco, nada sobra inteiro.
+	if err := os.Truncate(path, int64(header+block)); err != nil {
+		t.Fatal(err)
+	}
 	wantStatus500("")
+	wantStatus500(rangeOf(0, 0))
+	wantObject(t, server.Client(), "vizinho", []byte("intacto"))
 }
 
 func TestLeituraConcorrente(t *testing.T) {

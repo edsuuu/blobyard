@@ -1,7 +1,9 @@
 package blob
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +13,9 @@ import (
 	"github.com/edsuuu/blobyard/internal/disk"
 )
 
+// maxHeader cobre a maior chave (1024 bytes) com cada byte ocupando seis no JSON, mais o bucket.
+const maxHeader = 8 << 10
+
 type Reader struct {
 	file   disk.File
 	id     string
@@ -19,8 +24,8 @@ type Reader struct {
 	buffer []byte
 }
 
-// Open recebe o tamanho guardado no índice. O início dos dados é contado a partir do fim do
-// arquivo: se o tamanho em disco mudou, os blocos saem do lugar e o hash reprova.
+// Open recebe o tamanho guardado no índice. Arquivo cortado abre: os blocos que sobraram inteiros
+// continuam legíveis, e Block reprova o cortado e os que faltam.
 func Open(files disk.FS, id string, size int64) (*Reader, error) {
 	file, err := files.Open(segmentPath(id))
 	if err != nil {
@@ -31,11 +36,31 @@ func Open(files disk.FS, id string, size int64) (*Reader, error) {
 		return nil, errors.Join(fmt.Errorf("ler tamanho do segmento: %w", err), file.Close())
 	}
 
-	start := info.Size() - storedSize(size)
-	if start < int64(len(magic)) {
+	start, found := dataStart(file)
+	if !found {
+		start = info.Size() - storedSize(size)
+	}
+	// Arquivo maior que o esperado não é um corte: não dá para saber onde o excesso entrou.
+	if start < int64(len(magic)) || start > maxHeader || info.Size() > start+storedSize(size) {
 		return nil, errors.Join(fmt.Errorf("%w: %s tem %d bytes", ErrCorrupt, id, info.Size()), file.Close())
 	}
 	return &Reader{file: file, id: id, start: start, size: size}, nil
+}
+
+// dataStart acha o fim do cabeçalho. Se ele está danificado ou ilegível, devolve false e o início
+// é contado a partir do fim do arquivo, o que só acerta quando nada foi cortado.
+func dataStart(file io.ReaderAt) (int64, bool) {
+	buffer := make([]byte, maxHeader)
+	count, err := file.ReadAt(buffer, 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return 0, false
+	}
+	header, isSegment := bytes.CutPrefix(buffer[:count], []byte(magic))
+	line, _, isWhole := bytes.Cut(header, []byte("\n"))
+	if !isSegment || !isWhole || !json.Valid(line) {
+		return 0, false
+	}
+	return int64(len(magic) + len(line) + 1), true
 }
 
 func (r *Reader) Blocks() int64 {

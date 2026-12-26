@@ -26,7 +26,8 @@ const (
 
 var ErrCorrupt = errors.New("segmento corrompido")
 
-// Header identifica o segmento para uma futura reconstrução do índice. A leitura não usa.
+// Header identifica o segmento para uma futura reconstrução do índice. A leitura só usa o
+// comprimento dele, para achar o início dos dados.
 type Header struct {
 	Bucket string `json:"bucket"`
 	Key    string `json:"key"`
