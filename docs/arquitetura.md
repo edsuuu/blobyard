@@ -57,7 +57,7 @@ A chave do objeto nunca vira caminho. Isso elimina travessia de diretório, conf
 [ bloco de até 1 MiB ][ SHA-256 do bloco, 32 bytes ]   repetido
 ```
 
-O tamanho dos dados sai do tamanho do arquivo. O cabeçalho identifica o segmento para uma futura reconstrução do índice e não é usado na leitura normal. Sobrecarga: 32 bytes por MiB.
+O tamanho dos dados vem do índice e o início deles é o fim do cabeçalho. Assim um arquivo cortado ainda entrega os blocos que sobraram inteiros. Com o cabeçalho danificado, o início é contado a partir do fim do arquivo, o que só acerta quando nada foi cortado. Arquivo maior que o esperado é recusado ao abrir. O conteúdo do cabeçalho identifica o segmento para uma futura reconstrução do índice. Sobrecarga: 32 bytes por MiB.
 
 ### Índice
 
@@ -107,7 +107,7 @@ Erro no commit é ambíguo. No bbolt v1.5.1, `writeMeta` (`tx.go`) grava a pági
    - A versão mudou ou sumiu (sobrescrita ou DELETE no meio): não é corrupção e nada é marcado. Se nada foi enviado, o GET recomeça do passo 1 com o estado atual, até 8 vezes; depois disso devolve 503 `SlowDown`. Se já enviou parte, corta a conexão (`http.ErrAbortHandler`).
    - A versão ainda existe e ainda referencia o segmento: é dano. `store.MarkCorrupt` confirma isso de novo dentro de uma transação de escrita e marca; o servidor registra em log e devolve 500 antes do status ou corta a conexão depois dele. O cliente vê erro ou corpo curto, nunca conteúdo adulterado completo. Com a escrita suspensa por erro de commit, a marca fica só no log.
 
-A marca é informativa: aparece no log e na tela de saúde e não muda a leitura. Todo GET lê e confere os blocos pedidos, com ou sem marca; Range fora do bloco ruim funciona, e um segmento restaurado do backup volta a ser lido na hora.
+A marca é informativa: aparece no log e na tela de saúde e não muda a leitura. Todo GET lê e confere os blocos pedidos, com ou sem marca; Range fora do bloco ruim funciona, com byte trocado ou arquivo cortado, e um segmento restaurado do backup volta a ser lido na hora.
 
 `// ponytail:` um GET longo de objeto multipart sobrescrito ou apagado no meio da leitura pode ser cortado (sem marca), porque os segmentos seguintes já foram removidos. Saída: remoção adiada com contagem de leitores.
 

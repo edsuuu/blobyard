@@ -333,3 +333,12 @@ Não testado: AWS CLI v2, Linux, resolução de `<bucket>.localhost` em outra m�
 4. **Contêiner com dano tem hachura e placa com exclamação.** No pátio em pé, com menos de 12 px de altura, fica só a hachura, porque a letra não se lê. Em lista com mais de 120 objetos o dano perdia até a hachura: agora mantém.
 5. **O vídeo não foi regravado**: o bucket que aparece nele não tem objeto com dano.
 6. **O teste de foco espera a rolagem antes de medir.** O WebKit rola até o foco num temporizador depois da tecla, e no Linux a leitura chegava antes. A tela estava certa: `focused` agora espera um `setTimeout` e um quadro, sem repetir a tentativa nem aceitar controle coberto. O custo maior é no Chromium, quase 70 s a mais de teste: uns 20 s no console e quase 50 s na página, que passou de 2 s para 50 s de um limite de 120 s.
+
+## 2026-12-26, faixas intactas de arquivo truncado
+
+1. **O critério 23 vale também para arquivo truncado.** "Range fora do trecho estragado continua funcionando" vem logo depois de "Arquivo truncado ou ausente: idem". Num arquivo cortado, o trecho estragado é o bloco onde o corte caiu e tudo o que vinha depois. Bloco com os dados inteiros e o hash cortado também conta como estragado: não há como conferir.
+2. **Arquivo ausente continua falhando em qualquer faixa**, e objeto em partes perde só as faixas da parte ausente.
+3. **GET inteiro de arquivo cortado começa com 200 e cai no bloco cortado**, como já era com byte trocado no meio. Antes dava 500 logo ao abrir. O critério aceita os dois ("erro antes do corpo ou conexão cortada"). Se o primeiro bloco não está inteiro, continua 500.
+4. **O início dos dados sai do cabeçalho, e não mais do tamanho do arquivo.** Custa uma leitura de 8 KiB por segmento aberto. Tentar primeiro pelo fim e só depois pelo cabeçalho pouparia essa leitura, mas leria fora do lugar num arquivo cortado e deixaria só o hash para notar.
+5. **Cabeçalho danificado não derruba a leitura.** Nesse caso vale a conta antiga, a partir do fim. Cabeçalho danificado e arquivo cortado ao mesmo tempo perdem o segmento inteiro.
+6. **Arquivo maior que o esperado continua recusado por inteiro.** Não é truncamento, e o critério não fala dele.

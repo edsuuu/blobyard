@@ -70,7 +70,7 @@ Início:
 | 20 | Checksums | passou | CP: cinco algoritmos e `Content-MD5` certos passam; errados dão `BadDigest` sem gravar; GET devolve o guardado |
 | 21 | Queda em cada passo | passou | U `TestCrashAtEveryStep` e `TestCrashCheckerCatchesBrokenOrders` |
 | 22 | `kill -9` 20 vezes | passou | C `TestKill9`: 629 escritas confirmadas, 510 chaves |
-| 23 | Byte trocado | passou, com ressalva | CP: byte trocado, truncado e ausente nunca completam; com byte trocado, a faixa fora do estrago e o vizinho seguem; a verificação marca sem ninguém ler, registra o objeto no log e mostra na saúde; restaurado, lê na hora e a marca sai depois; 41589 leituras durante sobrescrita e exclusão sem erro 500 nem marca. Ressalva: observação 1 |
+| 23 | Byte trocado | passou | CP: byte trocado, truncado e ausente nunca completam; com byte trocado, a faixa fora do estrago e o vizinho seguem; a verificação marca sem ninguém ler, registra o objeto no log e mostra na saúde; restaurado, lê na hora e a marca sai depois; 41589 leituras durante sobrescrita e exclusão sem erro 500 nem marca. Arquivo truncado: a faixa fora do corte também segue desde 2026-12-26, observação 1 |
 | 24 | Reserva e coleta | passou | CP: reserva recusa com 507 sem resto, DELETE segue, `tmp/` limpa ao iniciar, órfão com 25 horas sai e o recente fica, upload parado sai (com `--upload-expiry 5s`); U `TestCollectOrphans`, `TestCompleteOldPartsDuringTheCollection`, `TestDamagedRecordStopsTheCollection` |
 | 25 | 1 GiB abaixo de 200 MiB | passou | M: pico de 17 MiB (um PUT) e 25 MiB (partes) |
 | 26 | Console só com teclado | passou | K |
@@ -207,9 +207,32 @@ A primeira dobra foi comparada em cinza e invertida, a 360 px, com a folha dos t
 
 Para o dev. Nenhuma entrega dado errado.
 
-1. **Segmento truncado perde também as faixas intactas.** Passos: enviar 3 MiB, cortar 1 byte do fim do arquivo em `seg/` e pedir `Range: bytes=0-1000`. Obtido: erro 500, porque o tamanho do arquivo é conferido ao abrir. O critério 23 diz que "Range fora do trecho estragado continua funcionando"; lido só para byte trocado, passa; lido também para arquivo truncado, falha. Falta decidir e escrever qual das duas leituras vale.
+1. **Corrigido em 2026-12-26: segmento truncado perdia também as faixas intactas.** Com 1 byte cortado do fim de um arquivo de 3 MiB, `Range: bytes=0-1000` dava 500. Agora os blocos inteiros são entregues e só o bloco cortado, e o que vinha depois dele, falha. O critério 23 passou a ser lido também para arquivo truncado: a interpretação está em `docs/decisoes.md`. Conferência em "Faixas intactas de arquivo truncado", abaixo.
 2. **AWS CLI v1 e botocore esperam até o tempo limite depois de um PUT vazio recusado.** Passos: na mesma conexão, enviar um objeto de 0 byte que o blobyard recusa antes do corpo (412, 404 ou chave longa demais) e depois outro com corpo. Obtido: o segundo é gravado e o blobyard responde 200 em 50 ms, mas o cliente não lê a resposta e espera 60 segundos. É defeito do cliente: um servidor mínimo, sem blobyard, causa o mesmo. Fechar a conexão nessa recusa pode contornar; não foi testado.
 3. **`--scrub-interval` menor que 1 minuto vale 1 minuto**, e o README não diz.
+
+## Faixas intactas de arquivo truncado
+
+Conferido em 2026-12-26, no macOS, na branch `work/faixas-de-arquivo-truncado`.
+
+| Comando | Resultado |
+|---|---|
+| `go vet ./...` e `go test -race ./...` | ok |
+| `go test -count=1 -run 'TestCorrupcao\|TestLeituraConcorrente' ./go/` em `compat/` | ok |
+
+| Caso | Resultado |
+|---|---|
+| Objeto de 4 MiB e 17 bytes, 1 byte cortado do fim, `Range` em 0-1000 e nos quatro primeiros blocos | 206, bytes iguais aos enviados |
+| Mesmo arquivo, `Range` no último bloco | 500 |
+| Mesmo arquivo, GET inteiro | os quatro blocos inteiros e conexão cortada |
+| Arquivo cortado dentro do primeiro bloco | 500 no GET inteiro e no `Range`; o objeto vizinho segue |
+| Cinco cortes diferentes, bloco a bloco | os blocos inteiros voltam iguais, os outros dão erro sem nenhum byte |
+| Cada byte do cabeçalho estragado, um por vez | leitura inteira |
+
+- **Reprova antes, aprova depois.** Com o leitor antigo, os cinco cortes falharam: nenhuma faixa era lida.
+- **Defeito a mais, achado pelo teste e corrigido.** Um arquivo com exatamente 1 MiB e 32 bytes a mais no fim fazia o leitor antigo devolver o segundo bloco no lugar do primeiro, com o hash certo. Agora esse arquivo é recusado ao abrir.
+
+Não testado: `make ci` inteiro, os outros clientes S3 contra arquivo cortado, o tempo da leitura a mais de 8 KiB por segmento aberto e o CI do GitHub.
 
 ## Não testado
 
